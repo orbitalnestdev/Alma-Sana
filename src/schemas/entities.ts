@@ -41,12 +41,26 @@ export const presentationSchema = z.object({
   updatedAt: isoDate,
 })
 
+export const supplierSchema = z.object({
+  id,
+  name: z.string().min(1),
+  cuit: z.string(),
+  contactName: z.string(),
+  phone: z.string(),
+  email: z.string(),
+  address: z.string(),
+  notes: z.string(),
+  active: z.boolean(),
+  createdAt: isoDate,
+  updatedAt: isoDate,
+})
+
 export const productSchema = z.object({
   id,
   name: z.string().min(1),
   sku: z.string(),
   category: z.string(),
-  supplier: z.string(),
+  supplierId: id.nullable(),
   productTypeId: id,
   cost: decimalString,
   ivaCondition: z.enum(['included', 'add', 'exempt']),
@@ -127,13 +141,14 @@ export const appDataSchema = z.object({
   productTypes: z.array(productTypeSchema),
   options: z.array(commercialOptionSchema),
   presentations: z.array(presentationSchema),
+  suppliers: z.array(supplierSchema),
   products: z.array(productSchema),
   history: z.array(calculationRecordSchema),
   settings: settingsSchema,
 })
 
 export const BACKUP_APP_ID = 'herbogestion'
-export const BACKUP_VERSION = 1
+export const BACKUP_VERSION = 2
 
 export const backupSchema = z.object({
   app: z.literal(BACKUP_APP_ID),
@@ -143,3 +158,16 @@ export const backupSchema = z.object({
 })
 
 export type Backup = z.infer<typeof backupSchema>
+
+/**
+ * Copias de la versión 1: el proveedor era un texto libre dentro de cada producto
+ * y no existía la lista de proveedores.
+ */
+const productV1Schema = productSchema.omit({ supplierId: true }).extend({ supplier: z.string() })
+export const backupV1Schema = z.object({
+  app: z.literal(BACKUP_APP_ID),
+  version: z.literal(1),
+  exportedAt: isoDate,
+  data: appDataSchema.omit({ suppliers: true, products: true }).extend({ products: z.array(productV1Schema) }),
+})
+export type BackupV1 = z.infer<typeof backupV1Schema>

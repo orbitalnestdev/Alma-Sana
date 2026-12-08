@@ -10,6 +10,7 @@ import {
   Shapes,
   TicketPercent,
   Truck,
+  Users,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -32,6 +33,7 @@ export const NAV_SECTIONS: Array<{ title: string; items: NavItem[] }> = [
   {
     title: 'Administración',
     items: [
+      { to: '/admin/proveedores', label: 'Proveedores', icon: Users },
       { to: '/admin/tipos', label: 'Tipos de productos', icon: Shapes },
       { to: '/admin/ganancias', label: 'Ganancias', icon: Coins },
       { to: '/admin/descuentos', label: 'Descuentos', icon: TicketPercent },
@@ -50,5 +52,5 @@ export function titleForPath(pathname: string): { section: string; label: string
     const item = section.items.find((i) => pathname.startsWith(i.to))
     if (item) return { section: section.title, label: item.label }
   }
-  return { section: 'General', label: 'HerboGestión' }
+  return { section: 'General', label: 'Alma Sana' }
 }

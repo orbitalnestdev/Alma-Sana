@@ -20,7 +20,7 @@ const normalize = (s: string) =>
 
 /** Campo de nombre que también busca en el catálogo (combobox accesible). */
 export function ProductCombobox({ id, value, onChange, onSelect, invalid }: Props) {
-  const { products, productTypes } = useAppData()
+  const { products, productTypes, suppliers } = useAppData()
   const format = useFormat()
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
@@ -31,10 +31,11 @@ export function ProductCombobox({ id, value, onChange, onSelect, invalid }: Prop
     const q = normalize(value.trim())
     const list = products.filter((p) => p.active)
     if (!q) return list.slice().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 6)
+    const supplierName = (id: string | null) => (id ? (suppliers.find((s) => s.id === id)?.name ?? '') : '')
     return list
-      .filter((p) => normalize(`${p.name} ${p.sku} ${p.category} ${p.supplier}`).includes(q))
+      .filter((p) => normalize(`${p.name} ${p.sku} ${p.category} ${supplierName(p.supplierId)}`).includes(q))
       .slice(0, 8)
-  }, [products, value])
+  }, [products, suppliers, value])
 
   const choose = (p: Product) => {
     onSelect(p)

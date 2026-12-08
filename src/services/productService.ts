@@ -10,7 +10,7 @@ export interface ProductInput {
   name: string
   sku: string
   category: string
-  supplier: string
+  supplierId: ID | null
   productTypeId: ID
   cost: string
   ivaCondition: IvaCondition
@@ -55,13 +55,20 @@ export function createProductService(repos: Repositories, store: AppStore) {
     const existing = input.id ? data.products.find((p) => p.id === input.id) : undefined
     if (input.id && !existing) throw new ServiceError('El producto ya no existe.', 'NOT_FOUND')
 
+    const supplierId = input.supplierId || null
+    if (supplierId) {
+      const supplier = data.suppliers.find((s) => s.id === supplierId)
+      if (!supplier) throw new ServiceError('El proveedor elegido ya no existe.')
+      if (!supplier.active && existing?.supplierId !== supplierId) throw new ServiceError(`El proveedor "${supplier.name}" está desactivado.`)
+    }
+
     const now = nowIso()
     const draft: Product = {
       id: existing?.id ?? newId('prd'),
       name,
       sku,
       category: input.category.trim(),
-      supplier: input.supplier.trim(),
+      supplierId,
       productTypeId: type.id,
       cost: cost.value,
       ivaCondition: input.ivaCondition,

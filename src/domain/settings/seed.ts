@@ -74,7 +74,7 @@ export function createSeedData(now = new Date().toISOString(), newId: (prefix: s
   ]
 
   const settings: Settings = {
-    businessName: 'Mi herboristería',
+    businessName: 'Alma Sana Holística',
     logoDataUrl: null,
     currency: 'ARS',
     decimals: 2,
@@ -83,5 +83,5 @@ export function createSeedData(now = new Date().toISOString(), newId: (prefix: s
     rounding: { enabled: false, step: '10', mode: 'up' },
   }
 
-  return { productTypes, options, presentations, products: [], history: [], settings }
+  return { productTypes, options, presentations, suppliers: [], products: [], history: [], settings }
 }

@@ -1,4 +1,4 @@
-import type { CalculationRecord, CommercialOption, Presentation, Product, ProductType, Settings } from '@/types'
+import type { AppData, CalculationRecord, CommercialOption, Presentation, Product, ProductType, Settings, Supplier } from '@/types'
 
 /**
  * Contratos de persistencia. Son asíncronos para poder reemplazar localStorage por una
@@ -21,12 +21,15 @@ export interface Repositories {
   productTypes: Repository<ProductType>
   options: Repository<CommercialOption>
   presentations: Repository<Presentation>
+  suppliers: Repository<Supplier>
   products: Repository<Product>
   history: Repository<CalculationRecord>
   settings: SettingsRepository
   /** Marca de inicialización: los datos semilla se cargan una sola vez. */
   isInitialized(): Promise<boolean>
   markInitialized(): Promise<void>
+  /** Reemplaza todos los datos de una vez (restaurar copia). En el servidor es una sola transacción. */
+  restoreAll(data: AppData): Promise<void>
 }
 
 /** Almacenamiento clave-valor mínimo (localStorage o un Map en pruebas). */

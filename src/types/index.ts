@@ -69,12 +69,28 @@ export interface Presentation {
  */
 export type IvaCondition = 'included' | 'add' | 'exempt'
 
+export interface Supplier {
+  id: ID
+  name: string
+  /** CUIT con o sin guiones, tal como lo cargan. */
+  cuit: string
+  contactName: string
+  phone: string
+  email: string
+  address: string
+  notes: string
+  active: boolean
+  createdAt: string
+  updatedAt: string
+}
+
 export interface Product {
   id: ID
   name: string
   sku: string
   category: string
-  supplier: string
+  /** null = sin proveedor asignado. */
+  supplierId: ID | null
   productTypeId: ID
   cost: DecimalString
   ivaCondition: IvaCondition
@@ -163,6 +179,7 @@ export interface AppData {
   productTypes: ProductType[]
   options: CommercialOption[]
   presentations: Presentation[]
+  suppliers: Supplier[]
   products: Product[]
   history: CalculationRecord[]
   settings: Settings

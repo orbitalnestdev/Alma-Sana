@@ -3,18 +3,39 @@
 
 @theme {
   --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
-  --color-brand: #166534;
-  --color-brand-dark: #14532d;
-  --color-brand-hover: #15803d;
-  --color-brand-soft: #dcfce7;
-  --color-canvas: #f8fafc;
+
+  /* Marca Alma Sana (medida sobre el logo de Canva). Ver DESIGN.md. */
+  --color-lavanda: #7978c2; /* color del logo: íconos, bordes y detalles, nunca fondo de texto blanco */
+  --color-dorado: #f3de9a; /* dorado manteca del logo */
+  --color-crema: #fff3c2;
+  --color-noche: #2e2d5c; /* lavanda noche: tarjeta de precio y pantalla de PIN */
+
+  /* Roles (los nombres se mantienen para todos los componentes) */
+  --color-brand: #5f5ead; /* acción principal, texto blanco 5,7:1 */
+  --color-brand-hover: #55549f;
+  --color-brand-dark: #4b4a91; /* activo y texto sobre brand-soft (6,7:1) */
+  --color-brand-soft: #eeedf8;
+  --color-canvas: #fbfaf6;
   --color-surface: #ffffff;
-  --color-ink: #0f172a;
-  --color-muted: #64748b;
-  --color-line: #e2e8f0;
-  --color-danger: #dc2626;
-  --shadow-xs: 0 1px 2px rgb(15 23 42 / 0.04);
-  --shadow-pop: 0 12px 32px -8px rgb(15 23 42 / 0.18), 0 2px 6px rgb(15 23 42 / 0.06);
+  --color-ink: #1f1e33;
+  --color-muted: #6b6880; /* 5,1:1 sobre canvas */
+  --color-line: #e7e5ee;
+  --color-danger: #c62828;
+
+  /* Neutros con tinte lavanda: reemplazan los grises fríos de Tailwind */
+  --color-slate-50: #f8f7fb;
+  --color-slate-100: #f1f0f6;
+  --color-slate-200: #e7e5ee;
+  --color-slate-300: #d3d0de;
+  --color-slate-400: #a9a5ba;
+  --color-slate-500: #827e96;
+  --color-slate-600: #5f5b73;
+  --color-slate-700: #4a4659;
+  --color-slate-800: #322f40;
+  --color-slate-900: #1f1e33;
+
+  --shadow-xs: 0 1px 2px rgb(31 30 51 / 0.05);
+  --shadow-pop: 0 12px 32px -8px rgb(31 30 51 / 0.2), 0 2px 6px rgb(31 30 51 / 0.06);
 }
 
 @layer base {
@@ -29,7 +50,7 @@
     background: var(--color-brand-soft);
   }
   :focus-visible {
-    outline: 2px solid var(--color-brand-hover);
+    outline: 2px solid var(--color-lavanda);
     outline-offset: 2px;
   }
 }

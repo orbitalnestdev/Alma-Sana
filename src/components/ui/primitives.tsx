@@ -17,7 +17,7 @@ const buttonVariants: Record<ButtonVariant, string> = {
   secondary: 'bg-surface text-ink border border-line hover:bg-slate-50 active:bg-slate-100 shadow-xs',
   ghost: 'text-ink hover:bg-slate-100 active:bg-slate-200/70',
   danger: 'bg-danger text-white hover:bg-red-700 active:bg-red-800 shadow-xs',
-  subtle: 'bg-brand-soft text-brand-dark hover:bg-green-200/70',
+  subtle: 'bg-brand-soft text-brand-dark hover:bg-brand/15',
 }
 const buttonSizes: Record<ButtonSize, string> = {
   sm: 'h-8 px-3 text-[13px] gap-1.5',
@@ -184,7 +184,7 @@ export function Checkbox({
         checked={checked}
         disabled={disabled}
         onChange={(e) => onChange(e.target.checked)}
-        className="mt-0.5 size-4 shrink-0 rounded border-line accent-[#166534]"
+        className="mt-0.5 size-4 shrink-0 rounded border-line accent-brand"
       />
       <span className="flex flex-col">
         <span className="text-[13px] font-medium">{label}</span>
@@ -199,7 +199,7 @@ export function Checkbox({
 type BadgeTone = 'neutral' | 'green' | 'amber' | 'red' | 'blue'
 const badgeTones: Record<BadgeTone, string> = {
   neutral: 'bg-slate-100 text-slate-700 ring-slate-200',
-  green: 'bg-brand-soft text-brand-dark ring-green-200',
+  green: 'bg-brand-soft text-brand-dark ring-brand/20',
   amber: 'bg-amber-50 text-amber-800 ring-amber-200',
   red: 'bg-red-50 text-red-700 ring-red-200',
   blue: 'bg-sky-50 text-sky-800 ring-sky-200',

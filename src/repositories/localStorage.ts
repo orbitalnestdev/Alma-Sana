@@ -1,4 +1,4 @@
-import type { Settings } from '@/types'
+import type { AppData, Settings } from '@/types'
 import type { KeyValueStorage, Repositories, Repository, SettingsRepository } from './types'
 
 export const STORAGE_PREFIX = 'herbogestion:v1:'
@@ -91,10 +91,11 @@ class LocalSettingsRepository implements SettingsRepository {
 
 export function createLocalRepositories(storage: KeyValueStorage): Repositories {
   const initKey = `${STORAGE_PREFIX}initialized`
-  return {
+  const repos: Repositories = {
     productTypes: new LocalStorageRepository(storage, 'productTypes'),
     options: new LocalStorageRepository(storage, 'options'),
     presentations: new LocalStorageRepository(storage, 'presentations'),
+    suppliers: new LocalStorageRepository(storage, 'suppliers'),
     products: new LocalStorageRepository(storage, 'products'),
     history: new LocalStorageRepository(storage, 'history'),
     settings: new LocalSettingsRepository(storage),
@@ -104,7 +105,18 @@ export function createLocalRepositories(storage: KeyValueStorage): Repositories 
     async markInitialized() {
       storage.setItem(initKey, new Date().toISOString())
     },
+    async restoreAll(d: AppData) {
+      await repos.productTypes.replaceAll(d.productTypes)
+      await repos.options.replaceAll(d.options)
+      await repos.presentations.replaceAll(d.presentations)
+      await repos.suppliers.replaceAll(d.suppliers)
+      await repos.products.replaceAll(d.products)
+      await repos.history.replaceAll(d.history)
+      await repos.settings.save(d.settings)
+      await repos.markInitialized()
+    },
   }
+  return repos
 }
 
 /** Implementación en memoria, para pruebas. */

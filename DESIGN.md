@@ -1,35 +1,59 @@
-# DESIGN.md — HerboGestión
+# DESIGN.md — Alma Sana · Gestión de precios
 
-**Dirección:** "Mostrador sobrio". Herramienta de trabajo para el mostrador de una herboristería:
-densa pero respirada, sin decoración. Referencias: Linear, Stripe Dashboard, shadcn/ui.
-El único momento de color fuerte es la tarjeta del precio de venta (verde oscuro).
+**Dirección:** "Mostrador sereno". Herramienta de trabajo para el mostrador de Alma Sana Holística:
+densa pero respirada, sin decoración. Toma la identidad de la marca (lavanda + dorado del logo)
+y la aplica con sobriedad: el color fuerte aparece solo en la acción principal y en la tarjeta del precio.
 
-## Paleta (roles)
-| Rol | Valor |
-|---|---|
-| Marca / acción principal | `#166534` |
-| Marca oscura / tarjeta de precio | `#14532D` |
-| Hover / interacción | `#15803D` |
-| Verde suave (selección, badges) | `#DCFCE7` |
-| Fondo general | `#F8FAFC` |
-| Superficies | `#FFFFFF` |
-| Texto principal | `#0F172A` |
-| Texto secundario | `#64748B` |
-| Bordes | `#E2E8F0` |
-| Error | `#DC2626` |
+Fuente de la marca: diseños "AlmaSana" y "logo" en Canva (cuenta de Eliana). Colores medidos sobre el logo.
+
+## Marca
+| Nombre | Valor | Uso |
+|---|---|---|
+| Lavanda (logo) | `#7978C2` | Íconos, bordes de selección, foco. **Nunca** fondo de texto blanco (3,98:1, no pasa AA) |
+| Dorado manteca | `#F3DE9A` | Precio principal sobre lavanda noche, detalles de marca |
+| Crema | `#FFF3C2` | Textos secundarios sobre lavanda noche |
+| Lavanda noche | `#2E2D5C` | Tarjeta de precio, pantalla de PIN |
+
+## Roles (tokens de Tailwind en `src/index.css`)
+| Token | Valor | Uso |
+|---|---|---|
+| `brand` | `#5F5EAD` | Acción principal (texto blanco 5,7:1) |
+| `brand-hover` | `#55549F` | Hover |
+| `brand-dark` | `#4B4A91` | Activo; texto sobre `brand-soft` (6,7:1) |
+| `brand-soft` | `#EEEDF8` | Selección, badges, ítem activo del menú |
+| `canvas` | `#FBFAF6` | Fondo general (blanco cálido) |
+| `surface` | `#FFFFFF` | Tarjetas, tablas, modales |
+| `ink` | `#1F1E33` | Texto principal |
+| `muted` | `#6B6880` | Texto secundario (5,1:1) |
+| `line` | `#E7E5EE` | Bordes |
+| `danger` | `#C62828` | Error |
+
+Los grises `slate-*` de Tailwind están redefinidos con tinte lavanda: se pueden usar libremente.
+Nada de verdes (`green-*`) ni azules fríos (`sky-*`) nuevos: los avisos usan `amber-*` y los errores `red-*`.
+
+## Logo
+- `public/marca/logo-alma-sana.png` (lavanda, fondo transparente) y `logo-alma-sana-dorado.png` (para fondo noche).
+- `public/marca/isotipo.png` / `isotipo-dorado.png` / `isotipo-blanco.png`: cristal sobre la mano, para el menú y espacios chicos.
+- Favicon e íconos de app: isotipo dorado sobre `brand`.
 
 ## Tipografía
-Geist Variable (local, sin CDN), una sola familia. Números siempre `tabular-nums`.
-Escala: 12 / 13 / 14 (base) / 16 / 20 / 24 / 36–44 (precio principal).
+Geist Variable (local, sin CDN), una sola familia. Números siempre `tnum` (tabular).
+Escala: 12 / 13 / 13.5 / 14 (base) / 15 / 16 / 20 / 22 (título de página) / 38–44 (precio principal).
 
 ## Espaciado y forma
 Múltiplos de 4/8 px. Sidebar 240 px (colapsado 68 px), header 64 px.
-Radio: tarjetas 12 px, controles 8 px. Sombras: solo `0 1px 2px rgb(15 23 42 / .04)`.
+Radio: tarjetas 12 px (`rounded-xl`), controles 8 px (`rounded-lg`). Sombras: solo `shadow-xs` y `shadow-pop` (modales).
 
 ## Movimiento
-Transiciones de 150–200 ms en color/opacidad/transform (sidebar, modales, hover).
-Sin animaciones de entrada decorativas. Respeta `prefers-reduced-motion`.
+150–200 ms en color, opacidad y transform. Sin animaciones de entrada decorativas. Respeta `prefers-reduced-motion`.
 
-## Decisiones justificadas
-- Iconos Lucide, trazo 1.75, siempre acompañados de texto salvo en el sidebar colapsado (con tooltip).
-- Se usan `<select>` nativos estilizados: en celular abren el selector del sistema, más cómodo en mostrador.
+## Componentes (usar siempre los existentes)
+`src/components/ui/primitives.tsx`: Button, Input, Select, SearchInput, Field, Switch, Checkbox, Badge, StatusBadge,
+Card, CardHeader, Tooltip, InfoTip, PageHeader, EmptyState, Kbd.
+`dialog.tsx`: Dialog, useConfirm. `choice.tsx`: ChoiceGroup. `table.tsx`: Table, Th, Td, Tr.
+
+## Decisiones
+- Iconos Lucide, trazo 1.75, siempre con texto salvo en el sidebar colapsado (con tooltip).
+- `<select>` nativos estilizados: en el celular abren el selector del sistema, más cómodo en el mostrador.
+- Textos en castellano rioplatense, sin tecnicismos ("Guardá", "Elegí").
+- Todo se prueba en 375 px además de escritorio. Tablas: en celular pasan a lista de tarjetas.

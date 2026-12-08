@@ -1,8 +1,8 @@
 import { Dec } from '@/domain/pricing/money'
 import type { Repositories } from '@/repositories/types'
-import { backupSchema, BACKUP_APP_ID, BACKUP_VERSION, settingsSchema, type Backup } from '@/schemas/entities'
-import type { AppData, CalculationRecord, ID, Settings } from '@/types'
-import { nowIso } from '@/utils/id'
+import { backupSchema, backupV1Schema, BACKUP_APP_ID, BACKUP_VERSION, settingsSchema, type Backup, type BackupV1 } from '@/schemas/entities'
+import type { AppData, CalculationRecord, ID, Product, Settings, Supplier } from '@/types'
+import { newId, nowIso } from '@/utils/id'
 import { ServiceError, type AppStore } from './store'
 
 export function createHistoryService(repos: Repositories, store: AppStore) {
@@ -54,12 +54,36 @@ export interface BackupSummary {
   productTypes: number
   options: number
   presentations: number
+  suppliers: number
   products: number
   history: number
   exportedAt: string
 }
 
 export type ParsedBackup = { ok: true; backup: Backup; summary: BackupSummary } | { ok: false; error: string }
+
+/** Convierte una copia de la versión 1: cada texto de proveedor distinto pasa a ser un proveedor de la lista. */
+export function migrateBackupV1(v1: BackupV1): Backup {
+  const byName = new Map<string, Supplier>()
+  const products: Product[] = v1.data.products.map(({ supplier, ...rest }) => {
+    const name = supplier.trim()
+    if (!name) return { ...rest, supplierId: null }
+    const key = name.toLocaleLowerCase('es')
+    let s = byName.get(key)
+    if (!s) {
+      const stamp = rest.createdAt
+      s = { id: newId('sup'), name, cuit: '', contactName: '', phone: '', email: '', address: '', notes: '', active: true, createdAt: stamp, updatedAt: stamp }
+      byName.set(key, s)
+    }
+    return { ...rest, supplierId: s.id }
+  })
+  return {
+    app: BACKUP_APP_ID,
+    version: BACKUP_VERSION,
+    exportedAt: v1.exportedAt,
+    data: { ...v1.data, suppliers: [...byName.values()], products },
+  }
+}
 
 export function createBackupService(repos: Repositories, store: AppStore) {
   function exportBackup(): Backup {
@@ -73,27 +97,39 @@ export function createBackupService(repos: Repositories, store: AppStore) {
     } catch {
       return { ok: false, error: 'El archivo no es un JSON válido.' }
     }
-    const result = backupSchema.safeParse(json)
-    if (!result.success) {
-      const issue = result.error.issues[0]
-      const where = issue?.path.join(' › ') || 'raíz'
-      return { ok: false, error: `El archivo no tiene la estructura de una copia de HerboGestión (${where}).` }
+    let backup: Backup
+    const v1 = backupV1Schema.safeParse(json)
+    if (v1.success) {
+      backup = migrateBackupV1(v1.data)
+    } else {
+      const result = backupSchema.safeParse(json)
+      if (!result.success) {
+        const issue = result.error.issues[0]
+        const where = issue?.path.join(' › ') || 'raíz'
+        return { ok: false, error: `El archivo no tiene la estructura de una copia de Alma Sana (${where}).` }
+      }
+      backup = result.data
     }
-    const { data } = result.data
+    const { data } = backup
     const typeIds = new Set(data.productTypes.map((t) => t.id))
     if (data.products.some((p) => !typeIds.has(p.productTypeId)) || data.presentations.some((p) => !typeIds.has(p.productTypeId))) {
       return { ok: false, error: 'La copia tiene productos o presentaciones de tipos inexistentes.' }
     }
+    const supplierIds = new Set(data.suppliers.map((s) => s.id))
+    if (data.products.some((p) => p.supplierId !== null && !supplierIds.has(p.supplierId))) {
+      return { ok: false, error: 'La copia tiene productos con proveedores inexistentes.' }
+    }
     return {
       ok: true,
-      backup: result.data,
+      backup,
       summary: {
         productTypes: data.productTypes.length,
         options: data.options.length,
         presentations: data.presentations.length,
+        suppliers: data.suppliers.length,
         products: data.products.length,
         history: data.history.length,
-        exportedAt: result.data.exportedAt,
+        exportedAt: backup.exportedAt,
       },
     }
   }
@@ -101,13 +137,7 @@ export function createBackupService(repos: Repositories, store: AppStore) {
   /** Reemplaza todos los datos locales por los de la copia (la confirmación la pide la interfaz). */
   async function restore(backup: Backup) {
     const d: AppData = backup.data
-    await repos.productTypes.replaceAll(d.productTypes)
-    await repos.options.replaceAll(d.options)
-    await repos.presentations.replaceAll(d.presentations)
-    await repos.products.replaceAll(d.products)
-    await repos.history.replaceAll(d.history)
-    await repos.settings.save(d.settings)
-    await repos.markInitialized()
+    await repos.restoreAll(d)
     store.set(structuredClone(d))
   }
 

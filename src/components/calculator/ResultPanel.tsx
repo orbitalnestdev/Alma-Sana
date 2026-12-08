@@ -94,15 +94,15 @@ function PriceCard({ evaluation, quantity, onQuantityChange, grams, onGramsChang
   return (
     <section aria-label="Precio de venta" className="overflow-hidden rounded-xl bg-brand-dark text-white shadow-xs">
       <div className="px-5 pt-5 pb-4 sm:px-6">
-        <p className="text-[13px] font-medium text-green-100/80">Precio de venta por {isWeight ? 'kilogramo' : 'unidad'}</p>
+        <p className="text-[13px] font-medium text-crema/80">Precio de venta por {isWeight ? 'kilogramo' : 'unidad'}</p>
         <p className="tnum mt-1 text-[38px] leading-none font-semibold tracking-tight sm:text-[44px]" aria-live="polite">
           {format.money(price)}
         </p>
         {round && (
           <p className="tnum mt-3 inline-flex items-center gap-2 rounded-md bg-white/10 px-2.5 py-1 text-[13px]">
-            <span className="text-green-100/80">Precio comercial</span>
+            <span className="text-crema/80">Precio comercial</span>
             <span className="font-semibold">{format.money(round(price))}</span>
-            <span className="text-green-100/60">· múltiplos de {format.money(settings.rounding.step).replace(/,0+$/, '')}</span>
+            <span className="text-crema/60">· múltiplos de {format.money(settings.rounding.step).replace(/,0+$/, '')}</span>
           </p>
         )}
       </div>
@@ -115,13 +115,13 @@ function PriceCard({ evaluation, quantity, onQuantityChange, grams, onGramsChang
             const isDefault = p.id === settings.defaultPresentationId
             return (
               <div key={p.id} className="flex items-baseline justify-between gap-3 border-b border-white/10 px-5 py-2.5 last:border-b-0 sm:px-6">
-                <dt className={cn('text-[13.5px] text-green-50/90', isDefault && 'font-medium text-white')}>
+                <dt className={cn('text-[13.5px] text-crema/90', isDefault && 'font-medium text-white')}>
                   {p.name}
                   {isDefault && <span className="ml-2 rounded bg-white/15 px-1.5 py-0.5 text-[11px] font-medium">Principal</span>}
                 </dt>
                 <dd className="tnum text-right">
                   <span className="text-[15px] font-semibold">{format.money(value)}</span>
-                  {round && <span className="ml-2 text-[12.5px] text-green-100/70">{format.money(round(value))}</span>}
+                  {round && <span className="ml-2 text-[12.5px] text-crema/70">{format.money(round(value))}</span>}
                 </dd>
               </div>
             )
@@ -133,7 +133,7 @@ function PriceCard({ evaluation, quantity, onQuantityChange, grams, onGramsChang
         {isWeight ? (
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="flex flex-col gap-1.5">
-              <label htmlFor={gramsId} className="flex items-center gap-1.5 text-[12.5px] font-medium text-green-100/80">
+              <label htmlFor={gramsId} className="flex items-center gap-1.5 text-[12.5px] font-medium text-crema/80">
                 <Scale className="size-3.5" aria-hidden /> Otra cantidad
               </label>
               <div className="relative w-36">
@@ -143,19 +143,19 @@ function PriceCard({ evaluation, quantity, onQuantityChange, grams, onGramsChang
                   value={grams}
                   onChange={(e) => onGramsChange(e.target.value)}
                   placeholder="Ej.: 350"
-                  className="tnum h-9 w-full rounded-lg border border-white/15 bg-white/10 pr-10 pl-3 text-white placeholder:text-green-100/40 focus:border-white/40 focus:outline-none"
+                  className="tnum h-9 w-full rounded-lg border border-white/15 bg-white/10 pr-10 pl-3 text-white placeholder:text-crema/40 focus:border-white/40 focus:outline-none"
                 />
-                <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[13px] text-green-100/70">g</span>
+                <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[13px] text-crema/70">g</span>
               </div>
             </div>
             <p className="tnum text-right text-[20px] font-semibold" aria-live="polite">
-              {gramsPrice ? format.money(gramsPrice) : <span className="text-[13px] font-normal text-green-100/60">Ingresá los gramos</span>}
+              {gramsPrice ? format.money(gramsPrice) : <span className="text-[13px] font-normal text-crema/60">Ingresá los gramos</span>}
             </p>
           </div>
         ) : (
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="flex flex-col gap-1.5">
-              <label htmlFor={qtyId} className="text-[12.5px] font-medium text-green-100/80">
+              <label htmlFor={qtyId} className="text-[12.5px] font-medium text-crema/80">
                 Cantidad
               </label>
               <div className="flex items-center rounded-lg border border-white/15 bg-white/10">
@@ -189,10 +189,10 @@ function PriceCard({ evaluation, quantity, onQuantityChange, grams, onGramsChang
               </div>
             </div>
             <div className="text-right">
-              <p className="text-[12.5px] text-green-100/70">Total por {quantity} {quantity === 1 ? 'unidad' : 'unidades'}</p>
+              <p className="text-[12.5px] text-crema/70">Total por {quantity} {quantity === 1 ? 'unidad' : 'unidades'}</p>
               <p className="tnum text-[20px] font-semibold" aria-live="polite">
                 {format.money(total)}
-                {round && <span className="ml-2 text-[13px] font-normal text-green-100/70">{format.money(round(total))}</span>}
+                {round && <span className="ml-2 text-[13px] font-normal text-crema/70">{format.money(round(total))}</span>}
               </p>
             </div>
           </div>
@@ -247,7 +247,7 @@ function BreakdownCard({ evaluation }: { evaluation: OkEvaluation }) {
           <p className="tnum mt-0.5 text-[16px] font-semibold">{format.money(b.accumulatedCost)}</p>
           <p className="text-[11.5px] text-muted">Lo que te cuesta el producto</p>
         </div>
-        <div className="rounded-lg bg-brand-soft/60 px-3 py-2.5 ring-1 ring-green-200 ring-inset">
+        <div className="rounded-lg bg-brand-soft/60 px-3 py-2.5 ring-1 ring-brand/20 ring-inset">
           <p className="text-[12px] font-medium text-brand-dark/80">Ganancia ({formatPercent(b.profitPercent)})</p>
           <p className="tnum mt-0.5 text-[16px] font-semibold text-brand-dark">+ {format.money(b.profitAmount)}</p>
           <p className="text-[11.5px] text-brand-dark/70">Recargo sobre el costo acumulado</p>
