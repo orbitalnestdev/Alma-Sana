@@ -1,0 +1,145 @@
+import { z } from 'zod'
+
+/** Esquemas de validación de entidades: se usan al restaurar copias de seguridad. */
+
+const decimalString = z.string().regex(/^\d+(\.\d+)?$/, 'Número decimal inválido')
+const isoDate = z.string().min(1)
+const id = z.string().min(1)
+
+export const productTypeSchema = z.object({
+  id,
+  name: z.string().min(1),
+  description: z.string(),
+  mode: z.enum(['weight', 'unit']),
+  baseUnit: z.enum(['kg', 'unidad']),
+  icon: z.enum(['leaf', 'package', 'sprout', 'flask', 'coffee', 'droplet', 'box', 'wheat']),
+  active: z.boolean(),
+  createdAt: isoDate,
+  updatedAt: isoDate,
+})
+
+export const commercialOptionSchema = z.object({
+  id,
+  group: z.enum(['profit', 'discount', 'tax', 'freight']),
+  name: z.string().min(1),
+  percent: decimalString,
+  productTypeIds: z.array(id),
+  defaultFor: z.array(id),
+  active: z.boolean(),
+  createdAt: isoDate,
+  updatedAt: isoDate,
+})
+
+export const presentationSchema = z.object({
+  id,
+  name: z.string().min(1),
+  quantity: decimalString,
+  unit: z.enum(['g', 'kg', 'unidad']),
+  productTypeId: id,
+  active: z.boolean(),
+  createdAt: isoDate,
+  updatedAt: isoDate,
+})
+
+export const productSchema = z.object({
+  id,
+  name: z.string().min(1),
+  sku: z.string(),
+  category: z.string(),
+  supplier: z.string(),
+  productTypeId: id,
+  cost: decimalString,
+  ivaCondition: z.enum(['included', 'add', 'exempt']),
+  taxOptionId: id.nullable(),
+  discountOptionId: id.nullable(),
+  freightOptionId: id.nullable(),
+  profitOptionId: id.nullable(),
+  finalPrice: decimalString.nullable(),
+  priceUpdatedAt: isoDate.nullable(),
+  active: z.boolean(),
+  createdAt: isoDate,
+  updatedAt: isoDate,
+})
+
+export const calculationRecordSchema = z.object({
+  id,
+  createdAt: isoDate,
+  productId: id.nullable(),
+  productName: z.string(),
+  productTypeId: id,
+  productTypeName: z.string(),
+  mode: z.enum(['weight', 'unit']),
+  cost: decimalString,
+  discountPercent: decimalString,
+  discountName: z.string(),
+  ivaCondition: z.enum(['included', 'add', 'exempt']),
+  ivaPercent: decimalString,
+  ivaName: z.string(),
+  freightPercent: decimalString,
+  freightName: z.string(),
+  profitPercent: decimalString,
+  profitName: z.string(),
+  optionIds: z.object({
+    discount: id.nullable(),
+    tax: id.nullable(),
+    freight: id.nullable(),
+    profit: id.nullable(),
+  }),
+  intermediate: z.object({
+    discountAmount: decimalString,
+    costAfterDiscount: decimalString,
+    ivaAmount: decimalString,
+    costWithIva: decimalString,
+    freightAmount: decimalString,
+    accumulatedCost: decimalString,
+    profitAmount: decimalString,
+  }),
+  finalPrice: decimalString,
+  roundedPrice: decimalString.nullable(),
+  quantity: z.number().int().positive().nullable(),
+  quantityTotal: decimalString.nullable(),
+  presentations: z.array(
+    z.object({
+      name: z.string(),
+      quantity: decimalString,
+      unit: z.enum(['g', 'kg', 'unidad']),
+      price: decimalString,
+      roundedPrice: decimalString.nullable(),
+    }),
+  ),
+})
+
+export const settingsSchema = z.object({
+  businessName: z.string(),
+  logoDataUrl: z.string().nullable(),
+  currency: z.enum(['ARS', 'USD', 'EUR']),
+  decimals: z.number().int().min(0).max(4),
+  defaultProductTypeId: id.nullable(),
+  defaultPresentationId: id.nullable(),
+  rounding: z.object({
+    enabled: z.boolean(),
+    step: decimalString,
+    mode: z.enum(['up', 'nearest']),
+  }),
+})
+
+export const appDataSchema = z.object({
+  productTypes: z.array(productTypeSchema),
+  options: z.array(commercialOptionSchema),
+  presentations: z.array(presentationSchema),
+  products: z.array(productSchema),
+  history: z.array(calculationRecordSchema),
+  settings: settingsSchema,
+})
+
+export const BACKUP_APP_ID = 'herbogestion'
+export const BACKUP_VERSION = 1
+
+export const backupSchema = z.object({
+  app: z.literal(BACKUP_APP_ID),
+  version: z.literal(BACKUP_VERSION),
+  exportedAt: isoDate,
+  data: appDataSchema,
+})
+
+export type Backup = z.infer<typeof backupSchema>
