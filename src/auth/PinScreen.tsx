@@ -29,8 +29,8 @@ export function PinScreen({ onUnlocked }: { onUnlocked: (role: Role) => void }) 
     <main className="flex min-h-dvh items-center justify-center bg-noche px-6 py-10 text-white">
       <div className="flex w-full max-w-[320px] flex-col items-center">
         <img src="/marca/logo-alma-sana-dorado.png" alt="Alma Sana Holística" width={640} height={741} className="mb-6 h-auto w-44" />
-        <h1 className="text-[15px] font-medium text-crema">Gestión de precios</h1>
-        <p className="mt-1 mb-6 text-center text-[13px] text-white/60">Ingresá el PIN del local para continuar.</p>
+        <h1 className="text-[15px] font-medium text-crema">Gestión del local</h1>
+        <p className="mt-1 mb-6 text-center text-[13px] text-lavanda-claro">Ingresá el PIN del local para continuar.</p>
         <PinPad
           value={pin}
           onChange={(v) => {

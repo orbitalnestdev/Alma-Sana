@@ -6,13 +6,13 @@
 
   /* Marca Alma Sana (medida sobre el logo de Canva). Ver DESIGN.md. */
   --color-lavanda: #7978c2; /* color del logo: íconos, bordes y detalles, nunca fondo de texto blanco */
-  --color-dorado: #f3de9a; /* dorado manteca del logo */
-  --color-crema: #fff3c2;
-  --color-noche: #2e2d5c; /* lavanda noche: tarjeta de precio y pantalla de PIN */
-  --color-noche-alto: #3a3970; /* hover y superficies sobre noche */
-  --color-noche-borde: #45447d; /* separadores sobre noche */
-  --color-lavanda-claro: #c9c8ea; /* texto secundario sobre noche (7,6:1) */
-  --color-lavanda-medio: #a3a2d6; /* etiquetas sobre noche (5,3:1) */
+  --color-dorado: #f4ecb8; /* crema de las letras del logo (medido del Canva) */
+  --color-crema: #faf6dc; /* hover sobre crema */
+  --color-noche: #4b4a91; /* lavanda profunda (misma tinta que el logo): tarjeta de precio, cobro, caja. Crema encima 6,5:1 */
+  --color-noche-alto: #5f5ead; /* hover y superficies sobre lavanda profunda */
+  --color-noche-borde: #6a69b6; /* separadores sobre lavanda profunda */
+  --color-lavanda-claro: #e4e3f6; /* texto secundario sobre lavanda profunda (6,2:1) */
+  --color-lavanda-medio: #cfcef0; /* etiquetas sobre lavanda profunda (5,1:1) */
 
   /* Roles (los nombres se mantienen para todos los componentes) */
   --color-brand: #5f5ead; /* acción principal, texto blanco 5,7:1 */
@@ -130,4 +130,15 @@ html [data-sonner-toaster][data-theme='light'] {
   --success-bg: #eeedf8;
   --success-border: #d9d7f0;
   --success-text: #4b4a91;
+}
+
+/* Barra de desplazamiento fina y discreta (menú lateral): aparece al pasar el mouse. */
+.scroll-fino {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  scrollbar-gutter: stable;
+}
+.scroll-fino:hover,
+.scroll-fino:focus-within {
+  scrollbar-color: var(--color-slate-300) transparent;
 }

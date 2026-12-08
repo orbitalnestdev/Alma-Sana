@@ -1,7 +1,7 @@
 # DESIGN.md — Alma Sana · Gestión de precios
 
 **Dirección:** "Mostrador sereno". Herramienta de trabajo para el mostrador de Alma Sana Holística:
-densa pero respirada, sin decoración. Toma la identidad de la marca (lavanda + dorado del logo)
+densa pero respirada, sin decoración. Toma la identidad de la marca (lavanda + crema del logo, medidos del Canva)
 y la aplica con sobriedad: el color fuerte aparece solo en la acción principal y en la tarjeta del precio.
 
 Fuente de la marca: diseños "AlmaSana" y "logo" en Canva (cuenta de Eliana). Colores medidos sobre el logo.
@@ -10,12 +10,12 @@ Fuente de la marca: diseños "AlmaSana" y "logo" en Canva (cuenta de Eliana). Co
 | Nombre | Valor | Uso |
 |---|---|---|
 | Lavanda (logo) | `#7978C2` | Íconos, bordes de selección, foco. **Nunca** fondo de texto blanco (3,98:1, no pasa AA) |
-| Dorado manteca | `#F3DE9A` | Precio principal sobre lavanda noche, detalles de marca |
-| Crema | `#FFF3C2` | Textos secundarios sobre lavanda noche |
-| Lavanda noche | `#2E2D5C` | Menú lateral, tarjeta de precio, barra del ticket en celular, pantalla de PIN |
-| Noche alto | `#3A3970` | Hover e ítem activo sobre noche |
-| Lavanda claro | `#C9C8EA` | Texto sobre noche (7,6:1) |
-| Lavanda medio | `#A3A2D6` | Etiquetas chicas sobre noche (5,3:1) |
+| Crema de marca (`dorado`) | `#F4ECB8` | Letras del logo. Precio y montos grandes sobre lavanda profunda (6,5:1) |
+| Crema claro | `#FAF6DC` | Hover sobre crema |
+| Lavanda profunda (`noche`) | `#4B4A91` | Tarjeta de precio, cobro, resumen de caja, barra del ticket en celular, pantalla de PIN. Es la misma tinta que el lavanda del logo, más oscura para que el texto se lea |
+| Lavanda profunda alta | `#5F5EAD` | Hover y superficies sobre lavanda profunda |
+| Lavanda claro | `#E4E3F6` | Texto secundario sobre lavanda profunda (6,2:1) |
+| Lavanda medio | `#CFCEF0` | Etiquetas chicas sobre lavanda profunda |
 
 ## Roles (tokens de Tailwind en `src/index.css`)
 | Token | Valor | Uso |
@@ -35,7 +35,7 @@ Los grises `slate-*` de Tailwind están redefinidos con tinte lavanda: se pueden
 Nada de verdes (`green-*`) ni azules fríos (`sky-*`) nuevos: los avisos usan `amber-*` y los errores `red-*`.
 
 ## Panel
-- Menú lateral en `noche`: ítems en `lavanda-claro`, el activo en `dorado` sobre `noche-alto` con una barra dorada a la izquierda.
+- Menú lateral **claro** (blanco con borde): íconos en `lavanda`, texto `slate-700`; el activo en `brand-dark` sobre `brand-soft` con una barra lavanda a la izquierda. Isotipo blanco sobre una tarjeta `lavanda`, como el logo. "Administración" se pliega para que el menú entre sin barra de desplazamiento. Nada de fondos oscuros en el menú (pedido de la clienta).
 - Secciones del menú: **Mostrador** (Vender, Caja, Calculadora), **Gestión** e **Administración** (con candado sin PIN de admin).
 - La acción principal de la barra superior es **Vender**.
 - Pie: "Desarrollado por Kaptativa" (https://kaptativa.com) al final del contenido y en el menú. La pantalla de venta no lleva pie y usa todo el ancho.
