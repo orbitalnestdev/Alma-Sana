@@ -124,3 +124,10 @@
     border-color: #000;
   }
 }
+
+/* Avisos (sonner): el éxito usa la marca en lugar del verde por defecto. */
+html [data-sonner-toaster][data-theme='light'] {
+  --success-bg: #eeedf8;
+  --success-border: #d9d7f0;
+  --success-text: #4b4a91;
+}

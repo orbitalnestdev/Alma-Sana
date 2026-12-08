@@ -105,7 +105,7 @@ export function StatsPage() {
             />
           </Card>
         ) : !stats ? (
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-busy="true" aria-label="Cargando estadísticas">
+          <div role="status" className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-busy="true" aria-label="Cargando estadísticas">
             {[0, 1, 2, 3].map((i) => (
               <div key={i} className="h-[104px] animate-pulse rounded-xl bg-slate-100 motion-reduce:animate-none" />
             ))}
