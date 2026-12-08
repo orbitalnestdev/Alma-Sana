@@ -21,7 +21,7 @@ const KIND_LABELS: Record<StockMovement['kind'], string> = {
 }
 
 const dateTime = (iso: string) =>
-  new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(iso))
+  new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso))
 
 interface Props {
   productId: string

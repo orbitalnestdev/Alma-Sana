@@ -1,5 +1,5 @@
 import { Calculator, Camera, Copy, PackagePlus, Pencil, Plus, Power, PowerOff, RefreshCw, SearchX, ShoppingBasket, Trash2 } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { ProductThumb } from '@/components/pos/ProductThumb'
@@ -7,6 +7,8 @@ import { LOCAL_DATA } from '@/components/pos/ServerOnly'
 import { PriceStatusBadge, UpdatePriceButton } from '@/components/products/PriceStatus'
 import { imageErrorMessage, uploadProductImage } from '@/components/products/image'
 import { ProductFormDialog } from '@/components/products/ProductFormDialog'
+import { StockAnnouncer, StockCellButton, StockEditor } from '@/components/products/InlineStock'
+import { useInlineStock } from '@/components/products/useInlineStock'
 import { normalizeText } from '@/components/products/productForm'
 import { RowMenu, type RowMenuItem } from '@/components/products/RowMenu'
 import { needsRestock } from '@/components/products/stock'
@@ -74,6 +76,34 @@ export function ProductsPage() {
   const priceFilter: PriceFilter = (Object.keys(ESTADO_PARAM) as Array<keyof typeof ESTADO_PARAM>).find((k) => ESTADO_PARAM[k] === estadoParam) ?? 'all'
   const setPriceFilter = (value: PriceFilter) => setParam('estado', value === 'all' ? null : ESTADO_PARAM[value])
 
+  // Llegada desde el buscador de la barra superior: ?buscar=<texto> llena la búsqueda, ?editar=<id> abre la ficha
+  // de ese producto y ?editar=nuevo el formulario vacío. Se aplican una vez (al renderizar) y se quitan de la URL.
+  const buscarParam = params.get('buscar')
+  const editarParam = params.get('editar')
+  const urlRequest = buscarParam === null && editarParam === null ? null : `${buscarParam ?? ''}\n${editarParam ?? ''}`
+  const [handledRequest, setHandledRequest] = useState<string | null>(null)
+  if (urlRequest !== handledRequest) {
+    setHandledRequest(urlRequest)
+    if (buscarParam !== null) setQuery(buscarParam)
+    if (editarParam === 'nuevo') openEditor()
+    else if (editarParam) {
+      const product = data.products.find((p) => p.id === editarParam)
+      if (product) openEditor(product)
+    }
+  }
+  useEffect(() => {
+    if (urlRequest === null) return
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        next.delete('buscar')
+        next.delete('editar')
+        return next
+      },
+      { replace: true },
+    )
+  }, [urlRequest, setParams])
+
   const rows: Row[] = useMemo(
     () =>
       data.products
@@ -106,6 +136,12 @@ export function ProductsPage() {
       return true
     })
   }, [rows, query, typeFilter, supplierFilter, statusFilter, priceFilter])
+
+  // Stock editable en la lista: Tab pasa al producto siguiente en el orden en que se ve.
+  const visibleProducts = useMemo(() => filtered.map((r) => r.product), [filtered])
+  const modeOf = (p: Product) => data.productTypes.find((t) => t.id === p.productTypeId)?.mode
+  const inlineStock = useInlineStock(visibleProducts, modeOf)
+  const isEditingStock = (id: string, where: 'table' | 'card') => inlineStock.editing?.id === id && inlineStock.editing.where === where
 
   const filtersActive = query.trim() !== '' || typeFilter !== 'all' || supplierFilter !== 'all' || statusFilter !== 'all' || priceFilter !== 'all'
   const clearFilters = () => {
@@ -384,7 +420,13 @@ export function ProductsPage() {
                           <PriceStatusBadge status={r.status} />
                         </Td>
                         <Td className="px-3!">
-                          <StockStatus product={r.product} mode={r.type?.mode} />
+                          {LOCAL_DATA ? (
+                            <StockStatus product={r.product} mode={r.type?.mode} />
+                          ) : isEditingStock(r.product.id, 'table') ? (
+                            <StockEditor stock={inlineStock} product={r.product} mode={r.type?.mode} where="table" />
+                          ) : (
+                            <StockCellButton stock={inlineStock} product={r.product} mode={r.type?.mode} where="table" />
+                          )}
                         </Td>
                         <Td className="py-3! pr-2! pl-0!">
                           <div className="flex items-center justify-end gap-0.5">
@@ -437,10 +479,17 @@ export function ProductsPage() {
                         <div>
                           <dt className="text-[12px] text-muted">Stock</dt>
                           <dd>
-                            <StockStatus product={r.product} mode={r.type?.mode} />
+                            {LOCAL_DATA ? (
+                              <StockStatus product={r.product} mode={r.type?.mode} />
+                            ) : (
+                              <StockCellButton stock={inlineStock} product={r.product} mode={r.type?.mode} where="card" />
+                            )}
                           </dd>
                         </div>
                       </dl>
+                      {!LOCAL_DATA && isEditingStock(r.product.id, 'card') && (
+                        <StockEditor stock={inlineStock} product={r.product} mode={r.type?.mode} where="card" />
+                      )}
                       <div className="flex flex-wrap items-end justify-between gap-2">
                         <div>
                           <PriceStatusBadge status={r.status} />
@@ -464,6 +513,7 @@ export function ProductsPage() {
         defaultSupplierId={filteredSupplier?.id}
         onOpenChange={(open) => setEditor((e) => ({ ...e, open }))}
       />
+      {!LOCAL_DATA && <StockAnnouncer stock={inlineStock} />}
       {stockFor && <StockDialog key={stockFor} productId={stockFor} open onOpenChange={(open) => !open && setStockFor(null)} />}
       <input
         ref={photoInput}
