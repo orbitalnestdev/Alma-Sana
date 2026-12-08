@@ -28,13 +28,17 @@ export function RowMenu({ label, items }: { label: string; items: RowMenuItem[] 
     if (focusButton) buttonRef.current?.focus()
   }, [])
 
-  useLayoutEffect(() => {
-    if (!open || !buttonRef.current) return
+  const place = useCallback(() => {
+    if (!buttonRef.current) return
     const r = buttonRef.current.getBoundingClientRect()
     const menuHeight = items.length * 36 + 10
     const up = r.bottom + menuHeight + 8 > window.innerHeight && r.top > menuHeight + 8
     setPos({ top: up ? r.top - 4 : r.bottom + 4, left: Math.max(8, r.right - 208), up })
-  }, [open, items.length])
+  }, [items.length])
+
+  useLayoutEffect(() => {
+    if (open) place()
+  }, [open, place])
 
   useEffect(() => {
     if (pos) menuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]:not(:disabled)')?.focus()
@@ -46,16 +50,23 @@ export function RowMenu({ label, items }: { label: string; items: RowMenuItem[] 
       const t = e.target as Node
       if (!menuRef.current?.contains(t) && !buttonRef.current?.contains(t)) close(false)
     }
-    const onScroll = () => close(false)
+    // Al desplazarse (en el celular la página se mueve sola al tocar), el menú acompaña al botón;
+    // solo se cierra si el botón sale de la pantalla.
+    const onScroll = () => {
+      const r = buttonRef.current?.getBoundingClientRect()
+      if (!r || r.bottom < 0 || r.top > window.innerHeight) close(false)
+      else place()
+    }
+    const onResize = () => close(false)
     document.addEventListener('pointerdown', onPointer)
-    window.addEventListener('resize', onScroll)
+    window.addEventListener('resize', onResize)
     window.addEventListener('scroll', onScroll, true)
     return () => {
       document.removeEventListener('pointerdown', onPointer)
-      window.removeEventListener('resize', onScroll)
+      window.removeEventListener('resize', onResize)
       window.removeEventListener('scroll', onScroll, true)
     }
-  }, [open, close])
+  }, [open, close, place])
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const nodes = Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') ?? [])

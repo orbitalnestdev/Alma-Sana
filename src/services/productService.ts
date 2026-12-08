@@ -122,6 +122,12 @@ export function createProductService(repos: Repositories, store: AppStore) {
     return copy
   }
 
+  /** Cambia solo la foto (no recalcula el precio ni toca otros datos). */
+  async function setImage(id: ID, imageId: ID | null) {
+    await repos.products.save({ ...find(id), imageId, updatedAt: nowIso() })
+    await refresh()
+  }
+
   async function setActive(id: ID, active: boolean) {
     await repos.products.save({ ...find(id), active, updatedAt: nowIso() })
     await refresh()
@@ -168,7 +174,7 @@ export function createProductService(repos: Repositories, store: AppStore) {
   }
 
   /** Vuelve a traer los productos del servidor (después de una venta cambia el stock). */
-  return { save, duplicate, setActive, remove, updatePrice, updateAllPrices, reload: refresh }
+  return { save, duplicate, setActive, setImage, remove, updatePrice, updateAllPrices, reload: refresh }
 }
 
 export type ProductService = ReturnType<typeof createProductService>

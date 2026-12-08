@@ -201,6 +201,8 @@ describe('Punto de venta', () => {
     expect((await admin.req('POST', `/pos/stock/${te.id}`, { kind: 'adjust', quantity: '18', reason: 'Conteo' })).json.stock).toBe('18')
     const movs = (await mostrador.req('GET', `/pos/stock/${te.id}`)).json
     expect(movs.map((m: { kind: string; quantity: string }) => `${m.kind} ${m.quantity}`).slice(0, 3)).toEqual(['adjust -1', 'in 20', 'sale -9'])
+    // El stock con el que se creó el producto queda como primer movimiento.
+    expect(movs.at(-1)).toMatchObject({ kind: 'in', quantity: '10', reason: 'Stock inicial' })
   })
 
   it('anular una venta pide admin, devuelve el stock y deja de contar', async () => {

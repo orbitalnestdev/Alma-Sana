@@ -1,7 +1,8 @@
-import { Package, Search } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { useId, useMemo, useRef, useState } from 'react'
 import { useAppData, useFormat } from '@/hooks/useApp'
 import type { Product } from '@/types'
+import { ProductThumb } from '../pos/ProductThumb'
 import { cn, Input } from '../ui/primitives'
 
 interface Props {
@@ -42,7 +43,8 @@ export function ProductCombobox({ id, value, onChange, onSelect, invalid }: Prop
     setOpen(false)
   }
 
-  const typeName = (id: string) => productTypes.find((t) => t.id === id)?.name ?? ''
+  const typeOf = (id: string) => productTypes.find((t) => t.id === id)
+  const typeName = (id: string) => typeOf(id)?.name ?? ''
   const showList = open && matches.length > 0
 
   return (
@@ -108,9 +110,11 @@ export function ProductCombobox({ id, value, onChange, onSelect, invalid }: Prop
               aria-selected={i === active}
               onMouseEnter={() => setActive(i)}
               onClick={() => choose(p)}
-              className={cn('flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2', i === active && 'bg-slate-100')}
+              className={cn('flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-1.5', i === active && 'bg-slate-100')}
             >
-              <Package className="size-4 shrink-0 text-muted" aria-hidden />
+              <span aria-hidden className="contents">
+                <ProductThumb product={p} type={typeOf(p.productTypeId)} className="size-8 rounded-md" />
+              </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[13.5px] font-medium">{p.name}</span>
                 <span className="block truncate text-[12px] text-muted">

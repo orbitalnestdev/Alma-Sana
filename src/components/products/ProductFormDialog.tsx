@@ -1,14 +1,17 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Info } from 'lucide-react'
-import { useId, useMemo, useState, type ReactNode } from 'react'
+import { Info, PackagePlus } from 'lucide-react'
+import { forwardRef, useId, useMemo, useState, type InputHTMLAttributes, type ReactNode } from 'react'
+import { toast } from 'sonner'
+import { pos } from '@/api/pos'
+import { LOCAL_DATA } from '@/components/pos/ServerOnly'
 import { useForm } from 'react-hook-form'
 import { Link } from 'react-router-dom'
 import { ChoiceGroup } from '@/components/ui/choice'
-import { Dialog } from '@/components/ui/dialog'
+import { Dialog, useConfirm } from '@/components/ui/dialog'
 import { Button, Field, Input, Select, Switch } from '@/components/ui/primitives'
 import { parseMoneyInput } from '@/domain/pricing/money'
 import { computeProductPrice } from '@/domain/products/pricing'
-import { useAction, useAppData, useFormat, useServices } from '@/hooks/useApp'
+import { errorMessage, useAction, useAppData, useFormat, useServices } from '@/hooks/useApp'
 import type { Product } from '@/types'
 import {
   blankProductValues,
@@ -22,6 +25,10 @@ import {
   valuesToInput,
   type ProductEditorValues,
 } from './productForm'
+import { ProductPhotoField } from './ProductPhotoField'
+import { formatStock, parseQuantity, stockUnit } from './stock'
+import { StockDialog } from './StockDialog'
+import { useAdminGate } from './useAdminGate'
 
 interface Props {
   open: boolean
@@ -39,6 +46,13 @@ export function ProductFormDialog({ open, onOpenChange, product, defaultSupplier
   const format = useFormat()
   const run = useAction()
   const uid = useId()
+  const confirm = useConfirm()
+  const adminGate = useAdminGate()
+  const [uploading, setUploading] = useState(false)
+  const [stockOpen, setStockOpen] = useState(false)
+  const [untracking, setUntracking] = useState(false)
+  // Versión viva del producto: el stock cambia con el diálogo de stock mientras este formulario está abierto.
+  const live = product ? (data.products.find((p) => p.id === product.id) ?? product) : undefined
   // El diálogo se monta con una key nueva en cada apertura: los valores iniciales se calculan una vez.
   const [initial] = useState(() => {
     if (product) return productToValues(product, data)
@@ -81,10 +95,42 @@ export function ProductFormDialog({ open, onOpenChange, product, defaultSupplier
     set('profitOptionId', d.profitOptionId)
   }
 
+  const stockMode = data.productTypes.find((t) => t.id === values.productTypeId)?.mode
+  const unit = stockUnit(stockMode)
+  /** Producto existente que todavía no controla stock y al que se le activa el control. */
+  const startsTracking = Boolean(live && live.stock === null && values.trackStock)
+
   const onSubmit = handleSubmit(async (v) => {
+    // Las cantidades dependen del tipo (kg o unidades), por eso se validan acá y no en el esquema.
+    let initialStock: string | null = null
+    if (v.trackStock) {
+      let bad = false
+      if (!live || startsTracking) {
+        const r = v.stock.trim() ? parseQuantity(v.stock, stockMode) : { ok: false as const, error: 'Ingresá cuánto hay hoy (puede ser 0).' }
+        if (!r.ok) {
+          form.setError('stock', { message: r.error })
+          bad = true
+        } else initialStock = r.value
+      }
+      if (v.stockMin.trim()) {
+        const r = parseQuantity(v.stockMin, stockMode)
+        if (!r.ok) {
+          form.setError('stockMin', { message: r.error })
+          bad = true
+        }
+      }
+      if (bad) return
+    }
+    // Empezar a controlar el stock de un producto existente es un ajuste: pide administración.
+    if (startsTracking && !(await adminGate())) return
+
     const result: { saved?: Product } = {}
     const ok = await run(async () => {
       result.saved = await services.products.save(valuesToInput(v, product?.id))
+      if (startsTracking && initialStock !== null) {
+        await pos.moverStock(result.saved.id, 'adjust', initialStock, 'Stock inicial')
+        await services.products.reload()
+      }
     }, product ? 'Producto actualizado' : 'Producto creado')
     if (ok && result.saved) {
       onSaved?.(result.saved)
@@ -100,6 +146,34 @@ export function ProductFormDialog({ open, onOpenChange, product, defaultSupplier
   const id = (name: string) => `${uid}-${name}`
   const noTypes = typeChoices.length === 0
 
+  const toggleStock = async (on: boolean) => {
+    if (on || !live || live.stock === null) {
+      set('trackStock', on)
+      return
+    }
+    const ok = await confirm({
+      title: `¿Dejar de controlar el stock de "${live.name}"?`,
+      description: 'Se borra el stock cargado y el aviso de stock bajo. Los movimientos anteriores quedan registrados.',
+      confirmLabel: 'Dejar de controlar',
+    })
+    if (!ok) return
+    await adminGate(async () => {
+      setUntracking(true)
+      try {
+        await pos.moverStock(live.id, 'untrack', null, '')
+        await services.products.reload()
+        set('trackStock', false)
+        set('stock', '')
+        set('stockMin', '')
+        toast.success('Ya no se controla el stock de este producto')
+      } catch (e) {
+        toast.error(errorMessage(e))
+      } finally {
+        setUntracking(false)
+      }
+    })
+  }
+
   return (
     <Dialog
       open={open}
@@ -110,7 +184,7 @@ export function ProductFormDialog({ open, onOpenChange, product, defaultSupplier
       footer={
         <>
           <Button onClick={() => onOpenChange(false)}>Cancelar</Button>
-          <Button type="submit" form={id('form')} variant="primary" disabled={isSubmitting || noTypes}>
+          <Button type="submit" form={id('form')} variant="primary" disabled={isSubmitting || noTypes || uploading}>
             {product ? 'Guardar cambios' : 'Crear producto'}
           </Button>
         </>
@@ -131,6 +205,14 @@ export function ProductFormDialog({ open, onOpenChange, product, defaultSupplier
               Algunas condiciones guardadas ya no están habilitadas ({adjusted.join(', ')}). Elegimos valores por defecto: revisalos antes de guardar.
             </Notice>
           )}
+
+          <ProductPhotoField
+            name={values.name || 'Producto'}
+            type={type}
+            imageId={values.imageId}
+            onChange={(imageId) => set('imageId', imageId)}
+            onBusyChange={setUploading}
+          />
 
           <fieldset className="grid gap-4 sm:grid-cols-2">
             <legend className="mb-3 text-[12px] font-medium tracking-wide text-muted uppercase">Datos del producto</legend>
@@ -260,6 +342,63 @@ export function ProductFormDialog({ open, onOpenChange, product, defaultSupplier
             </Field>
           </fieldset>
 
+          <fieldset className="flex flex-col gap-4">
+            <legend className="mb-3 text-[12px] font-medium tracking-wide text-muted uppercase">Stock</legend>
+            <div className="flex items-center justify-between gap-4 rounded-lg border border-line px-4 py-3">
+              <div>
+                <p className="text-[13.5px] font-medium">Controlar stock</p>
+                <p className="text-[12.5px] text-muted">
+                  {LOCAL_DATA && live
+                    ? 'El stock de un producto guardado se maneja con el servidor.'
+                    : `Cada venta descuenta del stock, en ${stockMode === 'unit' ? 'unidades' : 'kilos'}. Te avisamos cuando queda poco.`}
+                </p>
+              </div>
+              <Switch
+                checked={values.trackStock}
+                onCheckedChange={(v) => void toggleStock(v)}
+                label="Controlar stock"
+                disabled={untracking || (LOCAL_DATA && Boolean(live))}
+              />
+            </div>
+
+            {values.trackStock && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                {live && live.stock !== null ? (
+                  <div className="flex flex-col gap-1.5">
+                    <p className="text-[13px] font-medium">Stock actual</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="tnum min-w-20 text-[15px] font-semibold">{formatStock(live.stock, stockMode)}</span>
+                      {!LOCAL_DATA && (
+                        <Button size="sm" onClick={() => void adminGate(() => setStockOpen(true))}>
+                          <PackagePlus /> Cargar o ajustar
+                        </Button>
+                      )}
+                    </div>
+                    <p className="text-[12.5px] text-muted">Cambia con las ventas y con los ingresos o ajustes de administración.</p>
+                  </div>
+                ) : (
+                  <Field
+                    label={live ? 'Stock actual' : 'Stock inicial'}
+                    htmlFor={id('stock')}
+                    error={errors.stock?.message}
+                    hint={live ? 'Se guarda como ajuste (pide el PIN de administración).' : stockMode === 'unit' ? 'Unidades enteras.' : 'En kilos, por ejemplo 2,5.'}
+                  >
+                    <QuantityInput id={id('stock')} unit={unit} invalid={Boolean(errors.stock)} {...register('stock')} />
+                  </Field>
+                )}
+                <Field
+                  label="Avisar cuando queden"
+                  htmlFor={id('stockMin')}
+                  optional
+                  error={errors.stockMin?.message}
+                  hint="Aparece como “Stock bajo” en la lista y en el inicio."
+                >
+                  <QuantityInput id={id('stockMin')} unit={unit} invalid={Boolean(errors.stockMin)} {...register('stockMin')} />
+                </Field>
+              </div>
+            )}
+          </fieldset>
+
           <div className="flex items-center justify-between gap-4 rounded-lg border border-line px-4 py-3">
             <div>
               <p className="text-[13.5px] font-medium">Producto activo</p>
@@ -292,9 +431,24 @@ export function ProductFormDialog({ open, onOpenChange, product, defaultSupplier
           </div>
         </form>
       )}
+      {stockOpen && live && <StockDialog productId={live.id} open={stockOpen} onOpenChange={setStockOpen} />}
     </Dialog>
   )
 }
+
+const QuantityInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & { unit: string; invalid?: boolean }>(function QuantityInput(
+  { unit, invalid, ...props },
+  ref,
+) {
+  return (
+    <div className="relative">
+      <Input ref={ref} inputMode="decimal" autoComplete="off" placeholder="0" className="tnum pr-10" aria-invalid={invalid || undefined} {...props} />
+      <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[13px] text-muted" aria-hidden>
+        {unit}
+      </span>
+    </div>
+  )
+})
 
 function Notice({ children }: { children: ReactNode }) {
   return (

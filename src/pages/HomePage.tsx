@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowRight, Calculator, ChevronRight, History, Package, RefreshCw, Shapes } from 'lucide-react'
+import { AlertTriangle, ArrowRight, Calculator, ChevronRight, History, Package, PackageMinus, RefreshCw, Shapes } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
@@ -64,6 +64,21 @@ export function HomePage() {
           </p>
           <Link to="/productos" className="inline-flex items-center gap-1 rounded font-medium text-amber-900 underline underline-offset-2 hover:text-amber-950">
             Ver productos <ArrowRight className="size-3.5" aria-hidden />
+          </Link>
+        </div>
+      )}
+
+      {stats.lowStock > 0 && (
+        <div role="status" className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-amber-50 px-4 py-3 text-[13.5px] text-amber-900 ring-1 ring-amber-200 ring-inset">
+          <PackageMinus className="size-4 shrink-0" aria-hidden />
+          <p className="min-w-0 flex-1">
+            <span className="font-medium">Stock bajo:</span> {stats.lowStock === 1 ? '1 producto' : `${stats.lowStock} productos`} para reponer.
+          </p>
+          <Link
+            to="/productos?estado=stock-bajo"
+            className="inline-flex items-center gap-1 rounded font-medium text-amber-900 underline underline-offset-2 hover:text-amber-950"
+          >
+            Ver cuáles <ArrowRight className="size-3.5" aria-hidden />
           </Link>
         </div>
       )}

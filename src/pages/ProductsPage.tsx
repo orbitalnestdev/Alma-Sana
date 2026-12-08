@@ -1,11 +1,18 @@
-import { Calculator, Copy, Pencil, Plus, Power, PowerOff, RefreshCw, SearchX, ShoppingBasket, Trash2 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { Calculator, Camera, Copy, PackagePlus, Pencil, Plus, Power, PowerOff, RefreshCw, SearchX, ShoppingBasket, Trash2 } from 'lucide-react'
+import { useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
+import { ProductThumb } from '@/components/pos/ProductThumb'
+import { LOCAL_DATA } from '@/components/pos/ServerOnly'
 import { PriceStatusBadge, UpdatePriceButton } from '@/components/products/PriceStatus'
+import { imageErrorMessage, uploadProductImage } from '@/components/products/image'
 import { ProductFormDialog } from '@/components/products/ProductFormDialog'
 import { normalizeText } from '@/components/products/productForm'
 import { RowMenu, type RowMenuItem } from '@/components/products/RowMenu'
+import { needsRestock } from '@/components/products/stock'
+import { StockDialog } from '@/components/products/StockDialog'
+import { useAdminGate } from '@/components/products/useAdminGate'
+import { StockStatus } from '@/components/products/StockStatus'
 import { useConfirm } from '@/components/ui/dialog'
 import { Badge, Button, Card, Checkbox, cn, EmptyState, PageHeader, SearchInput, Select, StatusBadge, Tooltip } from '@/components/ui/primitives'
 import { Table, Td, Th, Tr } from '@/components/ui/table'
@@ -17,7 +24,9 @@ import { formatDate } from '@/utils/browser'
 const shortDate = (iso: string) => new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit', year: '2-digit' }).format(new Date(iso))
 
 type StatusFilter = 'all' | 'active' | 'inactive'
-type PriceFilter = 'all' | 'outdated' | 'review'
+type PriceFilter = 'all' | 'outdated' | 'review' | 'lowStock'
+
+const ESTADO_PARAM: Record<Exclude<PriceFilter, 'all'>, string> = { outdated: 'desactualizado', review: 'revisar', lowStock: 'stock-bajo' }
 
 interface Row {
   product: Product
@@ -41,9 +50,13 @@ export function ProductsPage() {
   const [editor, setEditor] = useState<{ open: boolean; product?: Product; key: number }>({ open: false, key: 0 })
   const openEditor = (product?: Product) => setEditor((e) => ({ open: true, product, key: e.key + 1 }))
   const [busy, setBusy] = useState<string | null>(null)
+  const adminGate = useAdminGate()
+  const [stockFor, setStockFor] = useState<string | null>(null)
+  const photoInput = useRef<HTMLInputElement | null>(null)
+  const photoTarget = useRef<Product | null>(null)
 
   // Proveedor y estado del precio viven en la URL para poder llegar ya filtrado desde otras pantallas:
-  // ?proveedor=<id> | ?proveedor=ninguno · ?estado=desactualizado | ?estado=revisar
+  // ?proveedor=<id> | ?proveedor=ninguno · ?estado=desactualizado | ?estado=revisar | ?estado=stock-bajo
   const setParam = (key: string, value: string | null) =>
     setParams(
       (prev) => {
@@ -58,8 +71,8 @@ export function ProductsPage() {
   const supplierFilter = supplierParam === 'ninguno' ? 'none' : supplierParam ?? 'all'
   const setSupplierFilter = (value: string) => setParam('proveedor', value === 'all' ? null : value === 'none' ? 'ninguno' : value)
   const estadoParam = params.get('estado')
-  const priceFilter: PriceFilter = estadoParam === 'desactualizado' ? 'outdated' : estadoParam === 'revisar' ? 'review' : 'all'
-  const setPriceFilter = (value: PriceFilter) => setParam('estado', value === 'outdated' ? 'desactualizado' : value === 'review' ? 'revisar' : null)
+  const priceFilter: PriceFilter = (Object.keys(ESTADO_PARAM) as Array<keyof typeof ESTADO_PARAM>).find((k) => ESTADO_PARAM[k] === estadoParam) ?? 'all'
+  const setPriceFilter = (value: PriceFilter) => setParam('estado', value === 'all' ? null : ESTADO_PARAM[value])
 
   const rows: Row[] = useMemo(
     () =>
@@ -76,6 +89,7 @@ export function ProductsPage() {
 
   const pendingCount = rows.filter((r) => r.status.kind === 'ok' && r.status.outdated).length
   const reviewCount = rows.filter((r) => r.status.kind === 'invalid').length
+  const lowStockCount = rows.filter((r) => r.product.active && needsRestock(r.product)).length
 
   const filtered = useMemo(() => {
     const q = normalizeText(query.trim())
@@ -88,6 +102,7 @@ export function ProductsPage() {
       if (statusFilter === 'inactive' && product.active) return false
       if (priceFilter === 'outdated' && !(status.kind === 'ok' && status.outdated)) return false
       if (priceFilter === 'review' && status.kind !== 'invalid') return false
+      if (priceFilter === 'lowStock' && !needsRestock(product)) return false
       return true
     })
   }, [rows, query, typeFilter, supplierFilter, statusFilter, priceFilter])
@@ -136,8 +151,36 @@ export function ProductsPage() {
     if (ok) await run(() => services.products.remove(p.id), 'Producto eliminado')
   }
 
+  // Cambiar la foto desde el menú: abre el selector de archivos directo y guarda, sin abrir el formulario.
+  const pickPhoto = (p: Product) => {
+    photoTarget.current = p
+    photoInput.current?.click()
+  }
+  const changePhoto = async (file: File | undefined) => {
+    const p = photoTarget.current
+    photoTarget.current = null
+    if (!file || !p) return
+    setBusy(p.id)
+    const toastId = toast.loading(`Subiendo la foto de "${p.name}"…`)
+    try {
+      const imageId = await uploadProductImage(file)
+      await services.products.setImage(p.id, imageId)
+      toast.success(`Foto de "${p.name}" actualizada`, { id: toastId })
+    } catch (error) {
+      toast.error(imageErrorMessage(error), { id: toastId })
+    } finally {
+      setBusy(null)
+    }
+  }
+
   const actionsFor = (p: Product): RowMenuItem[] => [
     { label: 'Editar', icon: <Pencil />, onSelect: () => openEditor(p) },
+    ...(LOCAL_DATA
+      ? []
+      : [
+          { label: p.imageId ? 'Cambiar foto' : 'Agregar foto', icon: <Camera />, onSelect: () => pickPhoto(p), disabled: busy !== null },
+          { label: 'Cargar o ajustar stock', icon: <PackagePlus />, onSelect: () => void adminGate(() => setStockFor(p.id)) },
+        ]),
     { label: 'Abrir en la calculadora', icon: <Calculator />, onSelect: () => navigate(`/calculadora?producto=${encodeURIComponent(p.id)}`) },
     { label: 'Duplicar', icon: <Copy />, onSelect: () => void run(() => services.products.duplicate(p.id), `Se creó una copia de "${p.name}"`) },
     p.active
@@ -185,7 +228,7 @@ export function ProductsPage() {
         </Card>
       ) : (
         <>
-          {(pendingCount > 0 || reviewCount > 0) && (
+          {(pendingCount > 0 || reviewCount > 0 || lowStockCount > 0) && (
             <div className="mb-4 flex flex-wrap items-center gap-2 text-[13px]" aria-live="polite">
               {pendingCount > 0 && (
                 <button type="button" className="rounded-md" onClick={() => setPriceFilter('outdated')} aria-pressed={priceFilter === 'outdated'}>
@@ -198,6 +241,13 @@ export function ProductsPage() {
                 <button type="button" className="rounded-md" onClick={() => setPriceFilter('review')} aria-pressed={priceFilter === 'review'}>
                   <Badge tone="red" className={cn('hover:bg-red-100', priceFilter === 'review' && 'ring-2')}>
                     {reviewCount === 1 ? '1 producto necesita revisión' : `${reviewCount} productos necesitan revisión`}
+                  </Badge>
+                </button>
+              )}
+              {lowStockCount > 0 && (
+                <button type="button" className="rounded-md" onClick={() => setPriceFilter('lowStock')} aria-pressed={priceFilter === 'lowStock'}>
+                  <Badge tone="amber" className={cn('hover:bg-amber-100', priceFilter === 'lowStock' && 'ring-2')}>
+                    {lowStockCount === 1 ? '1 producto con stock bajo' : `${lowStockCount} productos con stock bajo`}
                   </Badge>
                 </button>
               )}
@@ -244,6 +294,7 @@ export function ProductsPage() {
                 <div className="flex flex-wrap gap-x-5 gap-y-2">
                   <Checkbox checked={priceFilter === 'outdated'} onChange={(v) => setPriceFilter(v ? 'outdated' : 'all')} label="Solo precios desactualizados" />
                   <Checkbox checked={priceFilter === 'review'} onChange={(v) => setPriceFilter(v ? 'review' : 'all')} label="Solo los que necesitan revisión" />
+                  <Checkbox checked={priceFilter === 'lowStock'} onChange={(v) => setPriceFilter(v ? 'lowStock' : 'all')} label="Stock bajo" />
                 </div>
                 <p className="tnum text-[12.5px] text-muted" aria-live="polite">
                   {filtered.length === rows.length ? `${rows.length} productos` : `${filtered.length} de ${rows.length} productos`}
@@ -281,12 +332,11 @@ export function ProductsPage() {
                   <thead>
                     <tr>
                       <Th className="px-3!">Producto</Th>
-                      <Th className="px-3!">Tipo</Th>
-                      <Th className="px-3!">Proveedor</Th>
+                      <Th className="px-3!">Tipo y proveedor</Th>
                       <Th className="px-3! text-right">Costo</Th>
                       <Th className="px-3! text-right">Precio guardado</Th>
                       <Th className="px-3!">Estado del precio</Th>
-                      <Th className="px-3!">Estado</Th>
+                      <Th className="px-3!">Stock</Th>
                       <Th className="px-3!">
                         <span className="sr-only">Acciones</span>
                       </Th>
@@ -295,20 +345,28 @@ export function ProductsPage() {
                   <tbody>
                     {filtered.map((r) => (
                       <Tr key={r.product.id} className={cn(!r.product.active && 'text-muted')}>
-                        <Td className="px-3! max-w-48">
-                          <button
-                            type="button"
-                            className="block max-w-full truncate rounded text-left font-medium text-ink hover:text-brand"
-                            onClick={() => openEditor(r.product)}
-                          >
-                            {r.product.name}
-                          </button>
-                          {(r.product.sku || r.product.category) && (
-                            <p className="truncate text-[12.5px] text-muted">{[r.product.sku, r.product.category].filter(Boolean).join(' · ')}</p>
-                          )}
+                        <Td className="px-3! max-w-60">
+                          <div className="flex items-center gap-3">
+                            <ProductThumb product={r.product} type={r.type} className={cn('size-10 rounded-lg', !r.product.active && 'opacity-60')} />
+                            <div className="min-w-0">
+                              <button
+                                type="button"
+                                className="block max-w-full truncate rounded text-left font-medium text-ink hover:text-brand"
+                                onClick={() => openEditor(r.product)}
+                              >
+                                {r.product.name}
+                              </button>
+                              {(r.product.sku || r.product.category) && (
+                                <p className="truncate text-[12.5px] text-muted">{[r.product.sku, r.product.category].filter(Boolean).join(' · ')}</p>
+                              )}
+                              {!r.product.active && <StatusBadge active={false} />}
+                            </div>
+                          </div>
                         </Td>
-                        <Td className="px-3! whitespace-nowrap">{r.type?.name ?? 'Tipo eliminado'}</Td>
-                        <Td className={cn('max-w-32 truncate px-3!', !r.supplier && 'text-muted')}>{supplierName(r)}</Td>
+                        <Td className="max-w-40 px-3!">
+                          <span className="block truncate whitespace-nowrap">{r.type?.name ?? 'Tipo eliminado'}</span>
+                          <span className={cn('block truncate text-[12.5px]', r.supplier ? 'text-ink/80' : 'text-muted')}>{supplierName(r)}</span>
+                        </Td>
                         <Td className="px-3! tnum text-right whitespace-nowrap">
                           {format.money(r.product.cost)}
                           <span className="block text-[12px] text-muted">{perUnit(r)}</span>
@@ -325,8 +383,8 @@ export function ProductsPage() {
                         <Td className="px-3!">
                           <PriceStatusBadge status={r.status} />
                         </Td>
-                                                <Td className="px-3!">
-                          <StatusBadge active={r.product.active} />
+                        <Td className="px-3!">
+                          <StockStatus product={r.product} mode={r.type?.mode} />
                         </Td>
                         <Td className="py-3! pr-2! pl-0!">
                           <div className="flex items-center justify-end gap-0.5">
@@ -349,7 +407,8 @@ export function ProductsPage() {
                   {filtered.map((r) => (
                     <li key={r.product.id} className="flex flex-col gap-3 px-4 py-4">
                       <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
+                        <ProductThumb product={r.product} type={r.type} className={cn('size-12 rounded-lg', !r.product.active && 'opacity-60')} />
+                        <div className="min-w-0 flex-1">
                           <button
                             type="button"
                             className={cn('block max-w-full truncate rounded text-left text-[14.5px] font-medium', r.product.active ? 'text-ink' : 'text-muted')}
@@ -366,7 +425,7 @@ export function ProductsPage() {
                           <RowMenu label={`Acciones para ${r.product.name}`} items={actionsFor(r.product)} />
                         </div>
                       </div>
-                      <dl className="grid grid-cols-2 gap-3 text-[13px]">
+                      <dl className="grid grid-cols-3 gap-3 text-[13px]">
                         <div>
                           <dt className="text-[12px] text-muted">Costo {perUnit(r)}</dt>
                           <dd className="tnum">{format.money(r.product.cost)}</dd>
@@ -374,6 +433,12 @@ export function ProductsPage() {
                         <div>
                           <dt className="text-[12px] text-muted">Precio guardado</dt>
                           <dd className="tnum font-semibold">{r.product.finalPrice ? format.money(r.product.finalPrice) : '—'}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-[12px] text-muted">Stock</dt>
+                          <dd>
+                            <StockStatus product={r.product} mode={r.type?.mode} />
+                          </dd>
                         </div>
                       </dl>
                       <div className="flex flex-wrap items-end justify-between gap-2">
@@ -398,6 +463,19 @@ export function ProductsPage() {
         product={editor.product}
         defaultSupplierId={filteredSupplier?.id}
         onOpenChange={(open) => setEditor((e) => ({ ...e, open }))}
+      />
+      {stockFor && <StockDialog key={stockFor} productId={stockFor} open onOpenChange={(open) => !open && setStockFor(null)} />}
+      <input
+        ref={photoInput}
+        type="file"
+        accept="image/*"
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden
+        onChange={(e) => {
+          void changePhoto(e.target.files?.[0])
+          e.target.value = ''
+        }}
       />
     </div>
   )

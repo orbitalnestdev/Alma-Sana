@@ -1,4 +1,5 @@
 import { computeProductPrice } from '@/domain/products/pricing'
+import { needsRestock } from '@/components/products/stock'
 import type { AppData, CalculationRecord, Product, ProductType } from '@/types'
 
 export interface TypeCount {
@@ -13,6 +14,8 @@ export interface HomeStats {
   byType: TypeCount[]
   outdated: number
   needsReview: number
+  /** Productos activos sin stock o con stock bajo. */
+  lowStock: number
   calculations: number
   latestCalculations: CalculationRecord[]
   recentProducts: Product[]
@@ -49,6 +52,7 @@ export function computeHomeStats(data: AppData): HomeStats {
     byType,
     outdated,
     needsReview,
+    lowStock: active.filter(needsRestock).length,
     calculations: data.history.length,
     latestCalculations: [...data.history].sort(byDateDesc((r) => r.createdAt)).slice(0, 5),
     recentProducts: [...active].sort(byDateDesc((p) => p.updatedAt)).slice(0, 5),

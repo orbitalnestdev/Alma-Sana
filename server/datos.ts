@@ -17,7 +17,7 @@ import type { AppData } from '../src/types'
 import { newId } from '../src/utils/id'
 import type { Vars } from './acceso'
 import type { Db } from './db/cliente'
-import { calculos, configuracion, opcionesComerciales, presentaciones, productos, proveedores, tiposProducto } from './db/esquema'
+import { calculos, configuracion, movimientosStock, opcionesComerciales, presentaciones, productos, proveedores, tiposProducto } from './db/esquema'
 import { calculationMap, optionMap, presentationMap, productMap, productTypeMap, supplierMap } from './db/mapeo'
 
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -141,6 +141,27 @@ export function rutasDatos(db: Db, requiereAdmin: import('hono').MiddlewareHandl
     if (!id.success || !body.success) return c.json({ error: 'Los datos enviados no son válidos.' }, 400)
     const entidad = body.data as { id: string }
     if (entidad.id !== id.data) return c.json({ error: 'Los datos enviados no son válidos.' }, 400)
+    if (nombre === 'products') {
+      // Producto nuevo con stock inicial: queda registrado como primer movimiento.
+      await db.transaction(async (tx) => {
+        const [existe] = await tx.select({ id: productos.id }).from(productos).where(eq(productos.id, entidad.id))
+        await guardar(tx, nombre, entidad)
+        const stock = (entidad as { stock?: string | null }).stock
+        if (!existe && stock != null) {
+          await tx.insert(movimientosStock).values({
+            id: newId('stk'),
+            productId: entidad.id,
+            createdAt: new Date(),
+            kind: 'in',
+            quantity: stock,
+            stockAfter: stock,
+            reason: 'Stock inicial',
+            saleId: null,
+          })
+        }
+      })
+      return c.json(entidad)
+    }
     await guardar(db, nombre, entidad)
     return c.json(entidad)
   })

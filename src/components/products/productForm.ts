@@ -4,6 +4,7 @@ import { formatPercent, parseMoneyInput } from '@/domain/pricing/money'
 import { availableOptions, defaultSelection, resolveOptions } from '@/domain/pricing/options'
 import type { ProductInput } from '@/services/productService'
 import type { AppData, CommercialOption, ID, IvaCondition, Product } from '@/types'
+import { toQuantityInput } from './stock'
 
 /** Minúsculas y sin acentos, para buscar "manzanilla" y encontrar "Manzanílla". */
 export function normalizeText(s: string): string {
@@ -39,6 +40,13 @@ export const productEditorSchema = z
     freightOptionId: z.string(),
     profitOptionId: z.string().min(1, 'Elegí la ganancia.'),
     active: z.boolean(),
+    /** Foto ya subida al servidor; null = sin foto. */
+    imageId: z.string().nullable(),
+    /** Controlar stock. Las cantidades se validan en el formulario porque dependen del tipo (kg o unidades). */
+    trackStock: z.boolean(),
+    /** Stock inicial (solo al crear, o al empezar a controlar un producto existente). */
+    stock: z.string(),
+    stockMin: z.string(),
   })
   .superRefine((v, ctx) => {
     if (v.ivaCondition === 'add' && !v.taxOptionId) {
@@ -100,6 +108,10 @@ export function blankProductValues(data: AppData, supplierId = ''): ProductEdito
     ivaCondition: 'add',
     ...(typeId ? commercialDefaults(data, typeId) : { discountOptionId: '', taxOptionId: '', freightOptionId: '', profitOptionId: '' }),
     active: true,
+    imageId: null,
+    trackStock: false,
+    stock: '',
+    stockMin: '',
   }
 }
 
@@ -156,6 +168,10 @@ export function productToValues(product: Product, data: AppData): { values: Prod
       freightOptionId,
       profitOptionId,
       active: product.active,
+      imageId: product.imageId,
+      trackStock: product.stock !== null,
+      stock: toQuantityInput(product.stock),
+      stockMin: toQuantityInput(product.stockMin),
     },
     adjusted,
   }
@@ -175,6 +191,10 @@ export function valuesToInput(values: ProductEditorValues, id?: ID): ProductInpu
     discountOptionId: values.discountOptionId || null,
     freightOptionId: values.freightOptionId || null,
     profitOptionId: values.profitOptionId || null,
+    imageId: values.imageId,
+    // El stock inicial solo se manda al crear: después lo cambian las ventas y los movimientos de stock.
+    stock: !id && values.trackStock ? values.stock.trim() || null : null,
+    stockMin: values.trackStock ? values.stockMin.trim() || null : null,
     active: values.active,
   }
 }
@@ -199,7 +219,7 @@ export function draftFromValues(values: ProductEditorValues, base?: Product): Pr
     profitOptionId: input.profitOptionId,
     finalPrice: base?.finalPrice ?? null,
     priceUpdatedAt: base?.priceUpdatedAt ?? null,
-    imageId: base?.imageId ?? null,
+    imageId: values.imageId,
     stock: base?.stock ?? null,
     stockMin: base?.stockMin ?? null,
     active: input.active,
