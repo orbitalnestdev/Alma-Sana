@@ -182,7 +182,18 @@ export interface Settings {
     step: DecimalString
     mode: RoundingMode
   }
+  /** Datos del local que van en el comprobante interno. Opcional: las configuraciones viejas no lo traen. */
+  receipt?: ReceiptInfo
 }
+
+export interface ReceiptInfo {
+  address: string
+  phone: string
+  taxId: string
+  footer: string
+}
+
+export const EMPTY_RECEIPT_INFO: ReceiptInfo = { address: '', phone: '', taxId: '', footer: '' }
 
 export interface AppData {
   productTypes: ProductType[]

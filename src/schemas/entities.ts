@@ -140,6 +140,14 @@ export const settingsSchema = z.object({
     step: decimalString,
     mode: z.enum(['up', 'nearest']),
   }),
+  receipt: z
+    .object({
+      address: z.string().max(120),
+      phone: z.string().max(40),
+      taxId: z.string().max(30),
+      footer: z.string().max(160),
+    })
+    .optional(),
 })
 
 export const appDataSchema = z.object({

@@ -25,6 +25,10 @@ const settingsFormSchema = z
     roundingStep: z.enum(['10', '50', '100', 'other']),
     roundingCustom: z.string(),
     roundingMode: z.enum(['up', 'nearest']),
+    receiptAddress: z.string().trim().max(120, 'Máximo 120 caracteres.'),
+    receiptPhone: z.string().trim().max(40, 'Máximo 40 caracteres.'),
+    receiptTaxId: z.string().trim().max(30, 'Máximo 30 caracteres.'),
+    receiptFooter: z.string().trim().max(160, 'Máximo 160 caracteres.'),
   })
   .superRefine((v, ctx) => {
     if (v.roundingEnabled && v.roundingStep === 'other') {
@@ -49,6 +53,10 @@ function toForm(s: Settings): SettingsForm {
     roundingStep: preset ? (s.rounding.step as SettingsForm['roundingStep']) : 'other',
     roundingCustom: preset ? '' : toInputDecimal(s.rounding.step),
     roundingMode: s.rounding.mode,
+    receiptAddress: s.receipt?.address ?? '',
+    receiptPhone: s.receipt?.phone ?? '',
+    receiptTaxId: s.receipt?.taxId ?? '',
+    receiptFooter: s.receipt?.footer ?? '',
   }
 }
 
@@ -93,6 +101,7 @@ export function SettingsPage() {
       defaultProductTypeId: v.defaultProductTypeId || null,
       defaultPresentationId: v.defaultProductTypeId && v.defaultPresentationId ? v.defaultPresentationId : null,
       rounding: { enabled: v.roundingEnabled, step: step ?? settings.rounding.step, mode: v.roundingMode },
+      receipt: { address: v.receiptAddress, phone: v.receiptPhone, taxId: v.receiptTaxId, footer: v.receiptFooter },
     }
     const ok = await run(() => services.settings.save(next), 'Configuración guardada.')
     if (ok) reset(toForm(next))
@@ -161,6 +170,23 @@ export function SettingsPage() {
                     </option>
                   ))}
                 </Select>
+              </Field>
+            </div>
+          </Card>
+          <Card>
+            <CardHeader title="Datos del comprobante" description="Aparecen en el comprobante interno que se imprime o se muestra al cobrar. Todos son opcionales." />
+            <div className="grid gap-4 px-5 py-4 sm:grid-cols-2">
+              <Field label="Dirección" htmlFor="set-rcp-address" optional error={formState.errors.receiptAddress?.message} className="sm:col-span-2">
+                <Input id="set-rcp-address" autoComplete="street-address" placeholder="Ej.: Av. San Martín 123, La Rioja" {...register('receiptAddress')} />
+              </Field>
+              <Field label="Teléfono o WhatsApp" htmlFor="set-rcp-phone" optional error={formState.errors.receiptPhone?.message}>
+                <Input id="set-rcp-phone" type="tel" inputMode="tel" autoComplete="tel" {...register('receiptPhone')} />
+              </Field>
+              <Field label="CUIT" htmlFor="set-rcp-tax" optional error={formState.errors.receiptTaxId?.message}>
+                <Input id="set-rcp-tax" inputMode="numeric" placeholder="Ej.: 27-12345678-9" {...register('receiptTaxId')} />
+              </Field>
+              <Field label="Mensaje al pie" htmlFor="set-rcp-footer" optional hint="Ej.: ¡Gracias por tu compra! Seguinos en Instagram." error={formState.errors.receiptFooter?.message} className="sm:col-span-2">
+                <Input id="set-rcp-footer" maxLength={160} {...register('receiptFooter')} />
               </Field>
             </div>
           </Card>
