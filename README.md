@@ -145,7 +145,7 @@ flowchart LR
   A --> DB
 ```
 
-Permisos: el mostrador puede calcular, guardar en el historial y cargar o actualizar productos. Tipos, opciones comerciales, presentaciones, proveedores, configuración, PIN y restauración de copias requieren el PIN de administración, y el servidor lo exige aunque la interfaz oculte esas pantallas.
+Permisos: el mostrador puede calcular, guardar en el historial y cargar, actualizar o desactivar productos. Borrar un producto pide el PIN de administración. Tipos, opciones comerciales, presentaciones, proveedores, configuración, PIN y restauración de copias requieren el PIN de administración, y el servidor lo exige aunque la interfaz oculte esas pantallas.
 
 ## Pruebas y calidad
 
