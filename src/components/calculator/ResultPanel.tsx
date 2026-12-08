@@ -1,6 +1,6 @@
 import type Decimal from 'decimal.js'
-import { ClipboardCheck, Copy, Minus, Plus, Printer, RotateCcw, Save, Scale } from 'lucide-react'
-import { useId } from 'react'
+import { ChevronDown, ClipboardCheck, Copy, Minus, Plus, Printer, RotateCcw, Save, Scale } from 'lucide-react'
+import { useId, useState } from 'react'
 import { presentationPrice, priceForGrams, priceForUnits, roundCommercial } from '@/domain/pricing/engine'
 import type { Evaluation } from '@/domain/pricing/calculator'
 import { formatPercent, parseMoneyInput } from '@/domain/pricing/money'
@@ -92,10 +92,10 @@ function PriceCard({ evaluation, quantity, onQuantityChange, grams, onGramsChang
   const total = priceForUnits(price, quantity)
 
   return (
-    <section aria-label="Precio de venta" className="overflow-hidden rounded-xl bg-brand-dark text-white shadow-xs">
+    <section aria-label="Precio de venta" className="overflow-hidden rounded-xl bg-noche text-white shadow-xs">
       <div className="px-5 pt-5 pb-4 sm:px-6">
         <p className="text-[13px] font-medium text-crema/80">Precio de venta por {isWeight ? 'kilogramo' : 'unidad'}</p>
-        <p className="tnum mt-1 text-[38px] leading-none font-semibold tracking-tight sm:text-[44px]" aria-live="polite">
+        <p className="tnum mt-1 text-[38px] leading-none font-semibold tracking-tight text-dorado sm:text-[44px]" aria-live="polite">
           {format.money(price)}
         </p>
         {round && (
@@ -202,8 +202,11 @@ function PriceCard({ evaluation, quantity, onQuantityChange, grams, onGramsChang
   )
 }
 
+const BREAKDOWN_KEY = 'almasana:ui:desglose-abierto'
+
 function BreakdownCard({ evaluation }: { evaluation: OkEvaluation }) {
   const format = useFormat()
+  const [open, setOpen] = useState(() => localStorage.getItem(BREAKDOWN_KEY) === '1')
   const b = evaluation.breakdown
   const ivaLabel =
     evaluation.ivaCondition === 'add' ? `IVA (${formatPercent(b.ivaPercent)})` : IVA_CONDITION_LABELS[evaluation.ivaCondition]
@@ -221,10 +224,25 @@ function BreakdownCard({ evaluation }: { evaluation: OkEvaluation }) {
 
   return (
     <Card>
-      <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
-        <h2 className="text-[14px] font-semibold">Cómo se calculó</h2>
-        <InfoTip>Orden fijo: primero el descuento, después el IVA, el flete y por último la ganancia. Ningún valor intermedio se redondea.</InfoTip>
-      </div>
+      <details
+        open={open}
+        onToggle={(e) => {
+          const next = e.currentTarget.open
+          setOpen(next)
+          localStorage.setItem(BREAKDOWN_KEY, next ? '1' : '0')
+        }}
+        className="group"
+      >
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-3.5 select-none group-open:border-b group-open:border-line [&::-webkit-details-marker]:hidden">
+        <span className="flex items-center gap-1.5">
+          <h2 className="text-[14px] font-semibold whitespace-nowrap">Cómo se calculó</h2>
+          <InfoTip>Orden fijo: primero el descuento, después el IVA, el flete y por último la ganancia. Ningún valor intermedio se redondea.</InfoTip>
+        </span>
+        <span className="flex items-center gap-2 text-[12.5px] text-muted">
+          <span className="tnum hidden truncate group-open:hidden sm:inline">Costo {format.money(b.accumulatedCost)} + ganancia {format.money(b.profitAmount)}</span>
+          <ChevronDown className="size-4 transition-transform duration-150 group-open:rotate-180" aria-hidden />
+        </span>
+      </summary>
       <dl className="px-5 py-2 text-[13.5px]">
         <Row label="Precio de costo original" value={format.money(b.cost)} />
         <Row
@@ -260,6 +278,7 @@ function BreakdownCard({ evaluation }: { evaluation: OkEvaluation }) {
       <p className="tnum border-t border-line bg-slate-50/60 px-5 py-2.5 text-[12px] break-words text-muted">
         {formula} = {format.money(b.finalPrice)}
       </p>
+      </details>
     </Card>
   )
 }
