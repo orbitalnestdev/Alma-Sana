@@ -1,19 +1,20 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog'
-import { ChevronsLeft, ChevronsRight, Lock, LockKeyhole, Menu, ShieldCheck, ShieldOff, ShoppingBag, X, LifeBuoy, ChevronDown } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { ChevronDown, ChevronsLeft, ChevronsRight, Lock, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { SupportBubble, SupportProvider, useSupport } from '@/components/support/SupportProvider'
+import { SupportProvider } from '@/components/support/SupportProvider'
 import { useAuth } from '@/auth/AuthContext'
 import { useAppData } from '@/hooks/useApp'
-import { Button, cn, Tooltip } from '../ui/primitives'
+import { cn, Tooltip } from '../ui/primitives'
 import { NAV_SECTIONS, titleForPath } from './navigation'
+import { TopBar } from './topbar/TopBar'
 
 const COLLAPSE_KEY = 'almasana:ui:sidebar-collapsed'
 
 function Brand({ collapsed }: { collapsed: boolean }) {
   const { settings } = useAppData()
   return (
-    <Link to="/vender" className={cn('flex min-w-0 items-center gap-2.5', collapsed && 'justify-center')} aria-label="Alma Sana, ir a vender">
+    <Link to="/vender" className={cn('flex min-w-0 items-center gap-2.5', collapsed && 'justify-center')}>
       {/* Isotipo blanco sobre la lavanda de la marca, como en el logo */}
       <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-lavanda shadow-xs">
         <img src="/marca/isotipo-blanco.png" alt="" width={26} height={26} className="size-[26px]" />
@@ -24,63 +25,11 @@ function Brand({ collapsed }: { collapsed: boolean }) {
           <span className="block truncate text-[12px] text-muted">
             {settings.businessName === 'Alma Sana Holística' ? 'Gestión del local' : settings.businessName}
           </span>
+          <span className="sr-only">, ir a Vender</span>
         </span>
       )}
+      {collapsed && <span className="sr-only">Alma Sana, ir a Vender</span>}
     </Link>
-  )
-}
-
-/** Botón del menú lateral. */
-function SideButton({ collapsed, icon, label, onClick, tone = 'muted' }: { collapsed: boolean; icon: ReactNode; label: string; onClick: () => void; tone?: 'muted' | 'accent' }) {
-  const btn = (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={label}
-      className={cn(
-        'flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] text-slate-700 transition-colors duration-150 hover:bg-brand-soft hover:text-brand-dark [&_svg]:size-[18px] [&_svg]:shrink-0 [&_svg]:text-lavanda',
-        collapsed && 'justify-center px-0',
-        tone === 'accent' && 'font-medium text-brand-dark',
-      )}
-    >
-      {icon}
-      {!collapsed && <span className="truncate">{label}</span>}
-    </button>
-  )
-  return collapsed ? (
-    <Tooltip content={label} side="right">
-      {btn}
-    </Tooltip>
-  ) : (
-    btn
-  )
-}
-
-/** Indica en qué modo está el dispositivo y permite pasar a administración, volver o bloquear. */
-function SessionBox({ collapsed }: { collapsed: boolean }) {
-  const { isAdmin, requestAdmin, dropAdmin, logout } = useAuth()
-  return (
-    <div className="flex flex-col gap-0.5">
-      {!collapsed && (
-        <p className="mb-1 px-2.5">
-          <span
-            className={cn(
-              'inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11.5px] font-medium',
-              isAdmin ? 'bg-dorado text-noche' : 'bg-slate-100 text-slate-700',
-            )}
-          >
-            <span className={cn('size-1.5 rounded-full', isAdmin ? 'bg-noche' : 'bg-lavanda')} aria-hidden />
-            {isAdmin ? 'Modo administración' : 'Modo mostrador'}
-          </span>
-        </p>
-      )}
-      {isAdmin ? (
-        <SideButton collapsed={collapsed} tone="accent" icon={<ShieldOff />} label="Salir de administración" onClick={() => void dropAdmin()} />
-      ) : (
-        <SideButton collapsed={collapsed} icon={<ShieldCheck />} label="Entrar a administración" onClick={() => void requestAdmin()} />
-      )}
-      <SideButton collapsed={collapsed} icon={<LockKeyhole />} label="Bloquear" onClick={() => void logout()} />
-    </div>
   )
 }
 
@@ -179,11 +128,11 @@ const KAPTATIVA = 'https://kaptativa.com'
 /** Firma de Kaptativa al pie del contenido. */
 function Footer() {
   return (
-    <footer className="no-print mx-auto flex w-full max-w-[1280px] flex-wrap items-center gap-x-2 gap-y-1 border-t border-line px-4 py-5 pr-32 text-[12.5px] text-muted sm:px-6 sm:pr-40 lg:px-8 lg:pr-40">
+    <footer className="no-print mx-auto flex w-full max-w-[1280px] flex-wrap items-center gap-x-2 gap-y-1 border-t border-line px-4 py-5 text-[12.5px] text-muted sm:px-6 lg:px-8">
       <span>Alma Sana · Gestión del local</span>
       <span aria-hidden>·</span>
       <span>
-        desarrollado por{' '}
+        Desarrollado por{' '}
         <a href={KAPTATIVA} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-dark underline-offset-2 hover:underline">
           kaptativa
         </a>{' '}
@@ -195,11 +144,10 @@ function Footer() {
   )
 }
 
-function SideFooter({ collapsed }: { collapsed: boolean }) {
-  if (collapsed) return null
+function SideFooter() {
   return (
     <a href={KAPTATIVA} target="_blank" rel="noopener noreferrer" className="block px-2.5 pt-1 text-[11.5px] text-muted transition-colors hover:text-brand-dark">
-      desarrollado por <span className="font-medium">kaptativa</span>{' '}
+      Desarrollado por <span className="font-medium">kaptativa</span>{' '}
       <span role="img" aria-label="con amor" className="text-[#e5383b]">
         ❤️
       </span>
@@ -207,26 +155,10 @@ function SideFooter({ collapsed }: { collapsed: boolean }) {
   )
 }
 
-function SupportSideButton({ collapsed, onDone }: { collapsed: boolean; onDone?: () => void }) {
-  const { open } = useSupport()
-  return (
-    <SideButton
-      collapsed={collapsed}
-      icon={<LifeBuoy />}
-      label="Ayuda y soporte"
-      onClick={() => {
-        onDone?.()
-        open()
-      }}
-    />
-  )
-}
-
 export function AppLayout() {
   return (
     <SupportProvider>
       <Layout />
-      <SupportBubble />
     </SupportProvider>
   )
 }
@@ -235,7 +167,7 @@ function Layout() {
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSE_KEY) === '1')
   const [mobileOpen, setMobileOpen] = useState(false)
   const location = useLocation()
-  const { section, label } = titleForPath(location.pathname)
+  const { label } = titleForPath(location.pathname)
   // La pantalla de venta usa todo el ancho y no lleva pie: la vendedora necesita el espacio.
   const enVenta = location.pathname.startsWith('/vender')
 
@@ -277,11 +209,11 @@ function Layout() {
           </Tooltip>
         </div>
         <NavList collapsed={collapsed} />
-        <div className="flex flex-col gap-0.5 border-t border-line p-3">
-          <SessionBox collapsed={collapsed} />
-          <SupportSideButton collapsed={collapsed} />
-          <SideFooter collapsed={collapsed} />
-        </div>
+        {!collapsed && (
+          <div className="border-t border-line p-3">
+            <SideFooter />
+          </div>
+        )}
       </aside>
 
       {/* Menú lateral móvil */}
@@ -300,37 +232,15 @@ function Layout() {
               </DialogPrimitive.Close>
             </div>
             <NavList collapsed={false} onNavigate={() => setMobileOpen(false)} />
-            <div className="flex flex-col gap-0.5 border-t border-line p-3">
-              <SessionBox collapsed={false} />
-              <SupportSideButton collapsed={false} onDone={() => setMobileOpen(false)} />
-              <SideFooter collapsed={false} />
+            <div className="border-t border-line p-3">
+              <SideFooter />
             </div>
           </DialogPrimitive.Content>
         </DialogPrimitive.Portal>
       </DialogPrimitive.Root>
 
       <div className={cn('transition-[padding] duration-200', collapsed ? 'lg:pl-[68px]' : 'lg:pl-60')}>
-        <header className="no-print sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-line bg-surface/85 px-4 backdrop-blur-md sm:px-6">
-          <Button variant="ghost" size="icon" className="-ml-2 lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Abrir menú">
-            <Menu />
-          </Button>
-          <div className="min-w-0 flex-1">
-            <p className="flex items-center gap-1.5 text-[13.5px]">
-              <span className="hidden text-muted sm:inline">{section}</span>
-              <span className="hidden text-slate-300 sm:inline">/</span>
-              <span className="truncate font-medium">{label}</span>
-            </p>
-          </div>
-          {!enVenta && (
-            <Link
-              to="/vender"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-brand px-3.5 text-[13.5px] font-medium text-white shadow-xs transition-colors hover:bg-brand-hover"
-            >
-              <ShoppingBag className="size-4" aria-hidden />
-              Vender
-            </Link>
-          )}
-        </header>
+        <TopBar onOpenMenu={() => setMobileOpen(true)} />
         <main
           id="contenido"
           className={cn('mx-auto w-full', enVenta ? 'max-w-[1600px] px-3 py-3 sm:px-4 lg:px-5 lg:py-4' : 'max-w-[1280px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8')}

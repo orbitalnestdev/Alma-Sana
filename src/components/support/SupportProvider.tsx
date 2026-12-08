@@ -176,20 +176,3 @@ function SupportDialog({
     </Dialog>
   )
 }
-
-/** Globo flotante de ayuda. No se muestra en Vender, donde molestaría al cobrar (ahí está en el menú). */
-export function SupportBubble() {
-  const { open } = useSupport()
-  const location = useLocation()
-  if (location.pathname.startsWith('/vender')) return null
-  return (
-    <button
-      type="button"
-      onClick={() => open()}
-      className="no-print fixed right-4 bottom-4 z-20 flex h-12 items-center gap-2 rounded-full bg-noche pr-4 pl-3.5 text-[14px] font-medium text-white shadow-pop transition-colors hover:bg-noche-alto focus-visible:ring-2 focus-visible:ring-dorado focus-visible:outline-none sm:right-6 sm:bottom-6"
-    >
-      <MessageCircle className="size-5 text-dorado" aria-hidden />
-      Ayuda
-    </button>
-  )
-}
