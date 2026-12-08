@@ -1,6 +1,408 @@
-import { PageHeader } from '@/components/ui/primitives'
+import { Calculator, Copy, Pencil, Plus, Power, PowerOff, RefreshCw, SearchX, ShoppingBasket, Trash2 } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { toast } from 'sonner'
+import { PriceStatusBadge, UpdatePriceButton } from '@/components/products/PriceStatus'
+import { ProductFormDialog } from '@/components/products/ProductFormDialog'
+import { normalizeText } from '@/components/products/productForm'
+import { RowMenu, type RowMenuItem } from '@/components/products/RowMenu'
+import { useConfirm } from '@/components/ui/dialog'
+import { Badge, Button, Card, Checkbox, cn, EmptyState, PageHeader, SearchInput, Select, StatusBadge, Tooltip } from '@/components/ui/primitives'
+import { Table, Td, Th, Tr } from '@/components/ui/table'
+import { computeProductPrice, type ProductPriceStatus } from '@/domain/products/pricing'
+import { errorMessage, useAction, useAppData, useFormat, useServices } from '@/hooks/useApp'
+import type { Product, ProductType, Supplier } from '@/types'
+import { formatDate } from '@/utils/browser'
 
-// Pendiente: pantalla en construcción.
+const shortDate = (iso: string) => new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit', year: '2-digit' }).format(new Date(iso))
+
+type StatusFilter = 'all' | 'active' | 'inactive'
+type PriceFilter = 'all' | 'outdated' | 'review'
+
+interface Row {
+  product: Product
+  type: ProductType | undefined
+  supplier: Supplier | undefined
+  status: ProductPriceStatus
+}
+
 export function ProductsPage() {
-  return <PageHeader title="Productos" />
+  const data = useAppData()
+  const services = useServices()
+  const format = useFormat()
+  const run = useAction()
+  const confirm = useConfirm()
+  const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
+
+  const [query, setQuery] = useState('')
+  const [typeFilter, setTypeFilter] = useState('all')
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
+  const [editor, setEditor] = useState<{ open: boolean; product?: Product; key: number }>({ open: false, key: 0 })
+  const openEditor = (product?: Product) => setEditor((e) => ({ open: true, product, key: e.key + 1 }))
+  const [busy, setBusy] = useState<string | null>(null)
+
+  // Proveedor y estado del precio viven en la URL para poder llegar ya filtrado desde otras pantallas:
+  // ?proveedor=<id> | ?proveedor=ninguno · ?estado=desactualizado | ?estado=revisar
+  const setParam = (key: string, value: string | null) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        if (value === null) next.delete(key)
+        else next.set(key, value)
+        return next
+      },
+      { replace: true },
+    )
+  const supplierParam = params.get('proveedor')
+  const supplierFilter = supplierParam === 'ninguno' ? 'none' : supplierParam ?? 'all'
+  const setSupplierFilter = (value: string) => setParam('proveedor', value === 'all' ? null : value === 'none' ? 'ninguno' : value)
+  const estadoParam = params.get('estado')
+  const priceFilter: PriceFilter = estadoParam === 'desactualizado' ? 'outdated' : estadoParam === 'revisar' ? 'review' : 'all'
+  const setPriceFilter = (value: PriceFilter) => setParam('estado', value === 'outdated' ? 'desactualizado' : value === 'review' ? 'revisar' : null)
+
+  const rows: Row[] = useMemo(
+    () =>
+      data.products
+        .map((product) => ({
+          product,
+          type: data.productTypes.find((t) => t.id === product.productTypeId),
+          supplier: product.supplierId ? data.suppliers.find((s) => s.id === product.supplierId) : undefined,
+          status: computeProductPrice(product, data),
+        }))
+        .sort((a, b) => a.product.name.localeCompare(b.product.name, 'es')),
+    [data],
+  )
+
+  const pendingCount = rows.filter((r) => r.status.kind === 'ok' && r.status.outdated).length
+  const reviewCount = rows.filter((r) => r.status.kind === 'invalid').length
+
+  const filtered = useMemo(() => {
+    const q = normalizeText(query.trim())
+    return rows.filter(({ product, supplier, status }) => {
+      if (q && !normalizeText(`${product.name} ${product.sku} ${product.category} ${supplier?.name ?? ''}`).includes(q)) return false
+      if (typeFilter !== 'all' && product.productTypeId !== typeFilter) return false
+      if (supplierFilter === 'none' && product.supplierId !== null) return false
+      if (supplierFilter !== 'all' && supplierFilter !== 'none' && product.supplierId !== supplierFilter) return false
+      if (statusFilter === 'active' && !product.active) return false
+      if (statusFilter === 'inactive' && product.active) return false
+      if (priceFilter === 'outdated' && !(status.kind === 'ok' && status.outdated)) return false
+      if (priceFilter === 'review' && status.kind !== 'invalid') return false
+      return true
+    })
+  }, [rows, query, typeFilter, supplierFilter, statusFilter, priceFilter])
+
+  const filtersActive = query.trim() !== '' || typeFilter !== 'all' || supplierFilter !== 'all' || statusFilter !== 'all' || priceFilter !== 'all'
+  const clearFilters = () => {
+    setQuery('')
+    setTypeFilter('all')
+    setStatusFilter('all')
+    setParams(new URLSearchParams(), { replace: true })
+  }
+
+  const filteredSupplier = supplierFilter !== 'all' && supplierFilter !== 'none' ? data.suppliers.find((s) => s.id === supplierFilter) : undefined
+  const supplierOptions = data.suppliers.slice().sort((a, b) => a.name.localeCompare(b.name, 'es'))
+
+  const updatePrice = async (p: Product) => {
+    setBusy(p.id)
+    await run(() => services.products.updatePrice(p.id), `Precio de "${p.name}" actualizado`)
+    setBusy(null)
+  }
+
+  const updateAll = async () => {
+    setBusy('all')
+    try {
+      const r = await services.products.updateAllPrices()
+      const parts: string[] = []
+      if (r.updated > 0) parts.push(r.updated === 1 ? 'Se actualizó 1 precio.' : `Se actualizaron ${r.updated} precios.`)
+      else parts.push('No había precios para actualizar.')
+      if (r.needsReview > 0) {
+        parts.push(r.needsReview === 1 ? '1 producto necesita revisión.' : `${r.needsReview} productos necesitan revisión.`)
+        toast.warning(parts.join(' '))
+      } else toast.success(parts.join(' '))
+    } catch (error) {
+      toast.error(errorMessage(error))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const remove = async (p: Product) => {
+    const ok = await confirm({
+      title: `¿Eliminar "${p.name}"?`,
+      description: 'Se borra del catálogo. Los cálculos guardados en el historial no se modifican. Si solo querés dejar de usarlo, desactivalo.',
+      confirmLabel: 'Eliminar producto',
+    })
+    if (ok) await run(() => services.products.remove(p.id), 'Producto eliminado')
+  }
+
+  const actionsFor = (p: Product): RowMenuItem[] => [
+    { label: 'Editar', icon: <Pencil />, onSelect: () => openEditor(p) },
+    { label: 'Abrir en la calculadora', icon: <Calculator />, onSelect: () => navigate(`/calculadora?producto=${encodeURIComponent(p.id)}`) },
+    { label: 'Duplicar', icon: <Copy />, onSelect: () => void run(() => services.products.duplicate(p.id), `Se creó una copia de "${p.name}"`) },
+    p.active
+      ? { label: 'Desactivar', icon: <PowerOff />, onSelect: () => void run(() => services.products.setActive(p.id, false), `"${p.name}" desactivado`) }
+      : { label: 'Activar', icon: <Power />, onSelect: () => void run(() => services.products.setActive(p.id, true), `"${p.name}" activado`) },
+    { label: 'Eliminar', icon: <Trash2 />, tone: 'danger', onSelect: () => void remove(p) },
+  ]
+
+  const openNew = () => openEditor()
+  const supplierName = (r: Row) => (r.supplier ? r.supplier.name : r.product.supplierId ? 'Proveedor eliminado' : 'Sin proveedor')
+  const perUnit = (r: Row) => (r.type?.mode === 'unit' ? 'por unidad' : 'por kg')
+  const canUpdate = (r: Row) => r.status.kind === 'ok' && r.status.outdated
+
+  return (
+    <div>
+      <PageHeader
+        title="Productos"
+        description="Tu catálogo con el precio de venta guardado. Acá ves qué precios quedaron viejos."
+        actions={
+          data.products.length > 0 && (
+            <>
+              <Button onClick={() => void updateAll()} disabled={busy !== null || pendingCount === 0}>
+                <RefreshCw className={cn(busy === 'all' && 'motion-safe:animate-spin')} /> Actualizar todos los precios
+              </Button>
+              <Button variant="primary" onClick={openNew}>
+                <Plus /> Nuevo producto
+              </Button>
+            </>
+          )
+        }
+      />
+
+      {data.products.length === 0 ? (
+        <Card>
+          <EmptyState
+            icon={<ShoppingBasket />}
+            title="Todavía no cargaste productos"
+            description="Cargá cada producto con su costo y condiciones. El precio de venta queda guardado y te avisamos cuando haya que actualizarlo."
+            action={
+              <Button variant="primary" onClick={openNew}>
+                <Plus /> Crear el primer producto
+              </Button>
+            }
+          />
+        </Card>
+      ) : (
+        <>
+          {(pendingCount > 0 || reviewCount > 0) && (
+            <div className="mb-4 flex flex-wrap items-center gap-2 text-[13px]" aria-live="polite">
+              {pendingCount > 0 && (
+                <button type="button" className="rounded-md" onClick={() => setPriceFilter('outdated')} aria-pressed={priceFilter === 'outdated'}>
+                  <Badge tone="amber" className={cn('hover:bg-amber-100', priceFilter === 'outdated' && 'ring-2')}>
+                    {pendingCount === 1 ? '1 precio desactualizado' : `${pendingCount} precios desactualizados`}
+                  </Badge>
+                </button>
+              )}
+              {reviewCount > 0 && (
+                <button type="button" className="rounded-md" onClick={() => setPriceFilter('review')} aria-pressed={priceFilter === 'review'}>
+                  <Badge tone="red" className={cn('hover:bg-red-100', priceFilter === 'review' && 'ring-2')}>
+                    {reviewCount === 1 ? '1 producto necesita revisión' : `${reviewCount} productos necesitan revisión`}
+                  </Badge>
+                </button>
+              )}
+              <span className="text-[12.5px] text-muted">Tocá un aviso para ver solo esos productos.</span>
+            </div>
+          )}
+
+          <Card>
+            <div className="flex flex-col gap-3 border-b border-line p-4">
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_160px_190px_180px]">
+                <SearchInput
+                  className="sm:col-span-2 lg:col-span-1"
+                  placeholder="Buscar por nombre, SKU, categoría o proveedor"
+                  aria-label="Buscar productos"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+                <Select aria-label="Filtrar por tipo de producto" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
+                  <option value="all">Todos los tipos</option>
+                  {data.productTypes.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                    </option>
+                  ))}
+                </Select>
+                <Select aria-label="Filtrar por proveedor" value={supplierFilter} onChange={(e) => setSupplierFilter(e.target.value)}>
+                  <option value="all">Todos los proveedores</option>
+                  <option value="none">Sin proveedor</option>
+                  {supplierOptions.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                      {!s.active ? ' (desactivado)' : ''}
+                    </option>
+                  ))}
+                  {supplierFilter !== 'all' && supplierFilter !== 'none' && !filteredSupplier && <option value={supplierFilter}>Proveedor no encontrado</option>}
+                </Select>
+                <Select aria-label="Filtrar por estado" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}>
+                  <option value="all">Activos e inactivos</option>
+                  <option value="active">Solo activos</option>
+                  <option value="inactive">Solo inactivos</option>
+                </Select>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap gap-x-5 gap-y-2">
+                  <Checkbox checked={priceFilter === 'outdated'} onChange={(v) => setPriceFilter(v ? 'outdated' : 'all')} label="Solo precios desactualizados" />
+                  <Checkbox checked={priceFilter === 'review'} onChange={(v) => setPriceFilter(v ? 'review' : 'all')} label="Solo los que necesitan revisión" />
+                </div>
+                <p className="tnum text-[12.5px] text-muted" aria-live="polite">
+                  {filtered.length === rows.length ? `${rows.length} productos` : `${filtered.length} de ${rows.length} productos`}
+                  {filtersActive && (
+                    <>
+                      {' · '}
+                      <button type="button" className="rounded font-medium text-brand hover:underline" onClick={clearFilters}>
+                        Limpiar filtros
+                      </button>
+                    </>
+                  )}
+                </p>
+              </div>
+            </div>
+
+            {filtered.length === 0 ? (
+              <EmptyState
+                icon={<SearchX />}
+                title={filteredSupplier && !filtersActiveExceptSupplier() ? `${filteredSupplier.name} no tiene productos` : 'No hay productos con estos filtros'}
+                description={filteredSupplier && !filtersActiveExceptSupplier() ? 'Podés crear uno ya asignado a este proveedor.' : 'Probá con otra búsqueda o limpiá los filtros.'}
+                action={
+                  filteredSupplier && !filtersActiveExceptSupplier() ? (
+                    <Button variant="primary" onClick={openNew}>
+                      <Plus /> Nuevo producto de {filteredSupplier.name}
+                    </Button>
+                  ) : (
+                    <Button onClick={clearFilters}>Limpiar filtros</Button>
+                  )
+                }
+              />
+            ) : (
+              <>
+                {/* Escritorio: tabla */}
+                <Table className="hidden lg:block">
+                  <thead>
+                    <tr>
+                      <Th className="px-3!">Producto</Th>
+                      <Th className="px-3!">Tipo</Th>
+                      <Th className="px-3!">Proveedor</Th>
+                      <Th className="px-3! text-right">Costo</Th>
+                      <Th className="px-3! text-right">Precio guardado</Th>
+                      <Th className="px-3!">Estado del precio</Th>
+                      <Th className="px-3!">Estado</Th>
+                      <Th className="px-3!">
+                        <span className="sr-only">Acciones</span>
+                      </Th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filtered.map((r) => (
+                      <Tr key={r.product.id} className={cn(!r.product.active && 'text-muted')}>
+                        <Td className="px-3! max-w-48">
+                          <button
+                            type="button"
+                            className="block max-w-full truncate rounded text-left font-medium text-ink hover:text-brand"
+                            onClick={() => openEditor(r.product)}
+                          >
+                            {r.product.name}
+                          </button>
+                          {(r.product.sku || r.product.category) && (
+                            <p className="truncate text-[12.5px] text-muted">{[r.product.sku, r.product.category].filter(Boolean).join(' · ')}</p>
+                          )}
+                        </Td>
+                        <Td className="px-3! whitespace-nowrap">{r.type?.name ?? 'Tipo eliminado'}</Td>
+                        <Td className={cn('max-w-32 truncate px-3!', !r.supplier && 'text-muted')}>{supplierName(r)}</Td>
+                        <Td className="px-3! tnum text-right whitespace-nowrap">
+                          {format.money(r.product.cost)}
+                          <span className="block text-[12px] text-muted">{perUnit(r)}</span>
+                        </Td>
+                        <Td className="px-3! tnum text-right whitespace-nowrap">
+                          <span className="font-medium">{r.product.finalPrice ? format.money(r.product.finalPrice) : '—'}</span>
+                          {r.product.priceUpdatedAt && (
+                            <span className="block text-[12px] text-muted">
+                              <span className="sr-only">Actualizado el </span>
+                              {shortDate(r.product.priceUpdatedAt)}
+                            </span>
+                          )}
+                        </Td>
+                        <Td className="px-3!">
+                          <PriceStatusBadge status={r.status} />
+                        </Td>
+                                                <Td className="px-3!">
+                          <StatusBadge active={r.product.active} />
+                        </Td>
+                        <Td className="py-3! pr-2! pl-0!">
+                          <div className="flex items-center justify-end gap-0.5">
+                            {canUpdate(r) && <UpdatePriceButton compact productName={r.product.name} disabled={busy !== null} onClick={() => void updatePrice(r.product)} />}
+                            <Tooltip content="Editar">
+                              <Button variant="ghost" size="icon-sm" aria-label={`Editar ${r.product.name}`} onClick={() => openEditor(r.product)}>
+                                <Pencil />
+                              </Button>
+                            </Tooltip>
+                            <RowMenu label={`Más acciones para ${r.product.name}`} items={actionsFor(r.product)} />
+                          </div>
+                        </Td>
+                      </Tr>
+                    ))}
+                  </tbody>
+                </Table>
+
+                {/* Celular y tablet: tarjetas */}
+                <ul className="divide-y divide-line lg:hidden">
+                  {filtered.map((r) => (
+                    <li key={r.product.id} className="flex flex-col gap-3 px-4 py-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <button
+                            type="button"
+                            className={cn('block max-w-full truncate rounded text-left text-[14.5px] font-medium', r.product.active ? 'text-ink' : 'text-muted')}
+                            onClick={() => openEditor(r.product)}
+                          >
+                            {r.product.name}
+                          </button>
+                          <p className="truncate text-[12.5px] text-muted">
+                            {[r.type?.name ?? 'Tipo eliminado', supplierName(r), r.product.sku, r.product.category].filter(Boolean).join(' · ')}
+                          </p>
+                        </div>
+                        <div className="-mt-1 -mr-2 flex shrink-0 items-center">
+                          {!r.product.active && <StatusBadge active={false} />}
+                          <RowMenu label={`Acciones para ${r.product.name}`} items={actionsFor(r.product)} />
+                        </div>
+                      </div>
+                      <dl className="grid grid-cols-2 gap-3 text-[13px]">
+                        <div>
+                          <dt className="text-[12px] text-muted">Costo {perUnit(r)}</dt>
+                          <dd className="tnum">{format.money(r.product.cost)}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-[12px] text-muted">Precio guardado</dt>
+                          <dd className="tnum font-semibold">{r.product.finalPrice ? format.money(r.product.finalPrice) : '—'}</dd>
+                        </div>
+                      </dl>
+                      <div className="flex flex-wrap items-end justify-between gap-2">
+                        <div>
+                          <PriceStatusBadge status={r.status} />
+                          {r.product.priceUpdatedAt && <p className="tnum mt-1 text-[12px] text-muted">Precio del {formatDate(r.product.priceUpdatedAt)}</p>}
+                        </div>
+                        {canUpdate(r) && <UpdatePriceButton productName={r.product.name} disabled={busy !== null} onClick={() => void updatePrice(r.product)} />}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </Card>
+        </>
+      )}
+
+      <ProductFormDialog
+        key={editor.key}
+        open={editor.open}
+        product={editor.product}
+        defaultSupplierId={filteredSupplier?.id}
+        onOpenChange={(open) => setEditor((e) => ({ ...e, open }))}
+      />
+    </div>
+  )
+
+  function filtersActiveExceptSupplier() {
+    return query.trim() !== '' || typeFilter !== 'all' || statusFilter !== 'all' || priceFilter !== 'all'
+  }
 }

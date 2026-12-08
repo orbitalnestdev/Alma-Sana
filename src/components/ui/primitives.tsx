@@ -9,7 +9,7 @@ export function cn(...inputs: ClassValue[]) {
 
 // ───────────── Button ─────────────
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'subtle'
+type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'danger-ghost' | 'subtle'
 type ButtonSize = 'sm' | 'md' | 'icon' | 'icon-sm'
 
 const buttonVariants: Record<ButtonVariant, string> = {
@@ -17,6 +17,7 @@ const buttonVariants: Record<ButtonVariant, string> = {
   secondary: 'bg-surface text-ink border border-line hover:bg-slate-50 active:bg-slate-100 shadow-xs',
   ghost: 'text-ink hover:bg-slate-100 active:bg-slate-200/70',
   danger: 'bg-danger text-white hover:bg-red-700 active:bg-red-800 shadow-xs',
+  'danger-ghost': 'text-danger hover:bg-red-50 active:bg-red-100',
   subtle: 'bg-brand-soft text-brand-dark hover:bg-brand/15',
 }
 const buttonSizes: Record<ButtonSize, string> = {
@@ -196,13 +197,14 @@ export function Checkbox({
 
 // ───────────── Badge ─────────────
 
-type BadgeTone = 'neutral' | 'green' | 'amber' | 'red' | 'blue'
+type BadgeTone = 'neutral' | 'green' | 'amber' | 'red' | 'blue' | 'gold'
 const badgeTones: Record<BadgeTone, string> = {
   neutral: 'bg-slate-100 text-slate-700 ring-slate-200',
   green: 'bg-brand-soft text-brand-dark ring-brand/20',
   amber: 'bg-amber-50 text-amber-800 ring-amber-200',
   red: 'bg-red-50 text-red-700 ring-red-200',
-  blue: 'bg-sky-50 text-sky-800 ring-sky-200',
+  blue: 'bg-brand-soft text-brand-dark ring-brand/20',
+  gold: 'bg-crema text-[#6b5310] ring-dorado',
 }
 
 export function Badge({ tone = 'neutral', children, className }: { tone?: BadgeTone; children: ReactNode; className?: string }) {
