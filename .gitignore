@@ -27,3 +27,4 @@ dist-ssr
 !.env.ejemplo
 !.env.example
 node_modules/
+dist-server

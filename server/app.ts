@@ -1,0 +1,137 @@
+import { serveStatic } from '@hono/node-server/serve-static'
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { Hono } from 'hono'
+import { bodyLimit } from 'hono/body-limit'
+import { secureHeaders } from 'hono/secure-headers'
+import { z } from 'zod'
+import { crearAcceso, type Vars } from './acceso'
+import type { Db } from './db/cliente'
+import { mensajeDeBase, rutasDatos } from './datos'
+
+export interface OpcionesApp {
+  db: Db
+  cookieSegura: boolean
+  /** Carpeta del frontend compilado; sin ella solo se sirve la API (pruebas). */
+  staticDir?: string
+}
+
+const pinBody = z.object({ pin: z.string() })
+const cambioPinBody = z.object({ role: z.enum(['counter', 'admin']), pin: z.string().regex(/^\d{4,8}$/) })
+
+export function crearApp({ db, cookieSegura, staticDir }: OpcionesApp) {
+  const acceso = crearAcceso(db, { cookieSegura })
+  const app = new Hono<Vars>()
+
+  app.use(
+    '*',
+    secureHeaders({
+      contentSecurityPolicy: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        imgSrc: ["'self'", 'data:', 'blob:'],
+        fontSrc: ["'self'", 'data:'],
+        connectSrc: ["'self'"],
+        frameAncestors: ["'none'"],
+        baseUri: ["'self'"],
+        formAction: ["'self'"],
+        objectSrc: ["'none'"],
+      },
+      strictTransportSecurity: cookieSegura ? 'max-age=31536000; includeSubDomains' : false,
+      referrerPolicy: 'same-origin',
+      permissionsPolicy: { camera: [], microphone: [], geolocation: [] },
+    }),
+  )
+
+  const api = new Hono<Vars>()
+  api.use('*', bodyLimit({ maxSize: 20 * 1024 * 1024, onError: (c) => c.json({ error: 'El archivo es demasiado grande.' }, 413) }))
+
+  // CSRF: además de la cookie SameSite=Strict, los cambios tienen que venir en JSON y desde el mismo sitio.
+  api.use('*', async (c, next) => {
+    if (c.req.method !== 'GET' && c.req.method !== 'HEAD') {
+      const tipo = c.req.header('content-type')
+      const origen = c.req.header('origin')
+      const host = c.req.header('x-forwarded-host') ?? c.req.header('host')
+      const largo = Number(c.req.header('content-length') ?? '0')
+      // Un formulario de otro sitio solo puede mandar text/plain, urlencoded o multipart: se rechaza todo lo que no sea JSON.
+      if ((tipo !== undefined || largo > 0) && !(tipo ?? '').startsWith('application/json')) return c.json({ error: 'Pedido inválido.' }, 415)
+      if (origen && host && new URL(origen).host !== host) return c.json({ error: 'Pedido inválido.' }, 403)
+    }
+    c.header('Cache-Control', 'no-store')
+    await next()
+  })
+
+  api.get('/health', async (c) => c.json({ ok: true }))
+
+  api.post('/auth/login', async (c) => {
+    const body = pinBody.safeParse(await c.req.json().catch(() => null))
+    const r = await acceso.probarPin(c, body.success ? body.data.pin : null)
+    if ('error' in r) return c.json({ error: r.error }, r.status)
+    await acceso.crearSesion(c, r.rol)
+    return c.json({ role: r.rol })
+  })
+
+  api.use('/*', async (c, next) => {
+    if (c.req.path.endsWith('/auth/login') || c.req.path.endsWith('/health')) return next()
+    return acceso.requiereSesion(c, next)
+  })
+
+  api.get('/auth/me', (c) => c.json({ role: c.get('rol') }))
+
+  api.post('/auth/elevate', async (c) => {
+    const body = pinBody.safeParse(await c.req.json().catch(() => null))
+    const r = await acceso.probarPin(c, body.success ? body.data.pin : null)
+    if ('error' in r) return c.json({ error: r.error }, r.status)
+    if (r.rol !== 'admin') return c.json({ error: 'Ese es el PIN de mostrador. Ingresá el de administración.' }, 401)
+    await acceso.elevar(c.get('tokenHash'))
+    return c.json({ role: 'admin' })
+  })
+
+  api.post('/auth/drop', async (c) => {
+    await acceso.bajar(c.get('tokenHash'))
+    return c.json({ role: 'counter' })
+  })
+
+  api.post('/auth/logout', async (c) => {
+    await acceso.cerrar(c, c.get('tokenHash'))
+    return c.json(null)
+  })
+
+  api.put('/auth/pins', acceso.requiereAdmin, async (c) => {
+    const body = cambioPinBody.safeParse(await c.req.json().catch(() => null))
+    if (!body.success) return c.json({ error: 'El PIN tiene que tener entre 4 y 8 números.' }, 400)
+    const problema = await acceso.cambiarPin(body.data.role, body.data.pin, c.get('tokenHash'))
+    if (problema) return c.json({ error: problema }, 400)
+    return c.json(null)
+  })
+
+  api.route('/', rutasDatos(db, acceso.requiereAdmin))
+
+  api.notFound((c) => c.json({ error: 'No existe.' }, 404))
+  api.onError((err, c) => {
+    const conocido = mensajeDeBase(err)
+    if (conocido) return c.json({ error: conocido.error }, conocido.status)
+    console.error('[api]', err)
+    return c.json({ error: 'Ocurrió un error en el servidor. Intentá de nuevo.' }, 500)
+  })
+
+  app.route('/api', api)
+
+  if (staticDir) {
+    app.use(
+      '/assets/*',
+      serveStatic({ root: staticDir, onFound: (_p, c) => c.header('Cache-Control', 'public, max-age=31536000, immutable') }),
+    )
+    app.use('*', serveStatic({ root: staticDir }))
+    // Aplicación de una sola página: cualquier otra ruta devuelve index.html.
+    let indexHtml: string | null = null
+    app.get('*', async (c) => {
+      indexHtml ??= await readFile(join(staticDir, 'index.html'), 'utf8')
+      c.header('Cache-Control', 'no-cache')
+      return c.html(indexHtml)
+    })
+  }
+
+  return { app, acceso }
+}
