@@ -1,6 +1,6 @@
-# Alma Sana · Gestión de precios
+# Alma Sana · Gestión del local
 
-Calculadora y gestión de precios para el mostrador de Alma Sana Holística: en segundos dice a cuánto vender un producto a partir de su costo, y mantiene al día el catálogo, los proveedores y el historial.
+Punto de venta y gestión para el mostrador de Alma Sana Holística, una herboristería: vende y cobra, lleva la caja con su arqueo y el stock, calcula a cuánto vender cada producto a partir de su costo y mantiene al día el catálogo, los proveedores y las estadísticas.
 
 ![CI](https://github.com/orbitalnestdev/Alma-Sana/actions/workflows/calidad.yml/badge.svg)
 ![Node 22](https://img.shields.io/badge/node-22-5F5EAD)
@@ -8,30 +8,42 @@ Calculadora y gestión de precios para el mostrador de Alma Sana Holística: en 
 ![Hono](https://img.shields.io/badge/api-Hono-5F5EAD)
 ![Postgres](https://img.shields.io/badge/base-Postgres-5F5EAD)
 
-![Calculadora en escritorio](docs/capturas/calculadora-escritorio.png)
+![Punto de venta en escritorio: productos con foto, precio y stock, y el ticket con el total y el botón Cobrar](docs/capturas/vender-escritorio.png)
 
 <p align="center">
-  <img src="docs/capturas/ingreso-pin-celular.png" alt="Ingreso con PIN en el celular" width="260" />
+  <img src="docs/capturas/vender-celular.png" alt="Punto de venta en el celular, con la barra del total y Cobrar" width="240" />
+  <img src="docs/capturas/caja-celular.png" alt="Caja en el celular, con la barra de navegación inferior" width="240" />
+  <img src="docs/capturas/productos-celular.png" alt="Stock editado desde la lista de productos en el celular" width="240" />
 </p>
 
 ## Qué hace
 
-- **Precio de venta en un paso:** se carga el costo y se elige con un toque el descuento, el IVA, el flete y la ganancia. El precio sale al instante, junto con el de cada presentación (100 g, 250 g, 1 kg…) y el de cualquier otra cantidad.
-- **Cuentas exactas y en orden fijo:** primero el descuento, después el IVA, el flete y la ganancia, sin redondear valores intermedios. Los resultados coinciden con la planilla que se usaba antes.
-- **Catálogo de productos con precio vigilado:** avisa qué precios quedaron desactualizados y cuáles necesitan revisión, y los actualiza uno por uno o todos juntos.
-- **Proveedores:** CUIT validado, teléfono con enlace a WhatsApp y **actualización de costos por lista**. Cuando llega un aumento, se aplica a todos los productos del proveedor y se muestra antes cómo quedan los costos y los precios.
-- **Historial de cálculos:** con búsqueda, detalle, exportación a CSV y la opción de volver a abrir un cálculo en la calculadora.
+- **Punto de venta:** buscador con lector de códigos de barras, sueltos por gramos y paquetes por unidad, descuento y nota, cobro en efectivo con vuelto, transferencia, tarjeta o pago dividido, y comprobante interno numerado para la ticketera (58/80 mm) o A4, que se puede volver a imprimir desde la caja. Si se corta la conexión al cobrar, la venta no se duplica y la app avisa si ya había quedado guardada.
+- **Caja y arqueo:** apertura con fondo inicial, ingresos y retiros con motivo, anulación de movimientos mal cargados (administración), cierre con el efectivo contado, la diferencia y el resumen para imprimir.
+- **Stock:** se descuenta con cada venta y vuelve al anular. Se corrige desde la misma lista de productos (`10` fija, `+10` suma, con Deshacer) o con ingresos y ajustes con motivo, y avisa cuando un producto llega al mínimo.
+- **Estadísticas:** vendido, ganancia y margen por período, ventas por día, medios de pago, productos más vendidos y los cierres de caja anteriores.
+- **Precio de venta en un paso:** se carga el costo y se elige el descuento, el IVA, el flete y la ganancia, sin redondear valores intermedios. El precio sale junto con el de cada presentación (100 g, 250 g, 1 kg…). El catálogo avisa qué precios quedaron desactualizados y los actualiza uno por uno o todos juntos.
+- **Proveedores:** CUIT validado, teléfono con enlace a WhatsApp y actualización de costos por lista, con vista previa de cómo quedan los costos y los precios.
+- **Fotos de productos:** se suben desde el formulario o la lista (en el celular, con la cámara) y el servidor las guarda en dos tamaños webp.
+- **Buscador y avisos:** buscador general (`Ctrl K` o `/`) con productos, precio y stock, pantallas y acciones; campana con stock bajo, precios desactualizados, productos para revisar y caja abierta desde otro día.
 - **Acceso con PIN:** un PIN para el mostrador y otro para administración. El modo administración se cierra solo a los 30 minutos sin uso.
-- **Datos compartidos:** la tablet del local y la computadora de la oficina ven la misma información, y además hay copia de seguridad en un archivo para descargar y restaurar.
-- **Pensada para el mostrador:** funciona en celulares de 375 px y se puede instalar como app desde el navegador.
+- **Soporte por WhatsApp:** el botón de ayuda arma el mensaje con la pantalla en la que estaba la usuaria y lo abre en WhatsApp.
+- **Guía de uso con capturas:** dentro de la app (`/ayuda`) y en [docs/GUIA-DE-USO.md](docs/GUIA-DE-USO.md).
+- **Copia de seguridad completa:** un archivo con catálogo, fotos, ventas, cajas, stock, historial y configuración (sin PINs). Restaurar reemplaza todo o no cambia nada, y acepta las copias viejas que solo tenían el catálogo.
+- **Pensada para el mostrador:** la tablet y la compu ven los mismos datos. En el celular hay barra de navegación inferior, ventanas que suben desde abajo y blancos de toque de 44 px. Se puede instalar como app desde el navegador.
 
-![Proveedores con actualización de costos por lista](docs/capturas/proveedores-escritorio.png)
+![Caja con lo cobrado, el efectivo que debería haber y las ventas del día](docs/capturas/caja-escritorio.png)
+
+![Productos con foto, precio guardado, estado del precio y stock](docs/capturas/productos-escritorio.png)
+
+![Calculadora con el precio de venta por kilo y por presentación](docs/capturas/calculadora-escritorio.png)
 
 ## Stack
 
 | Capa | Tecnología | Para qué |
 |---|---|---|
 | Interfaz | React 19, TypeScript estricto, Vite, Tailwind 4 | Pantallas, rutas con carga diferida y estilos con los colores de la marca |
+| Imágenes | sharp | Fotos de productos en dos tamaños webp |
 | Formularios | React Hook Form + Zod | El mismo esquema valida en el navegador y en el servidor |
 | Cálculo | Decimal.js | Importes exactos, sin errores de coma flotante |
 | API | Hono sobre Node 22 | Sesiones con PIN, permisos por rol y datos |
@@ -76,8 +88,10 @@ Para que `.env.development.local` no fuerce el modo local, borralo o dejalo sin 
 
 ```bash
 npm run build
-NODE_ENV=production COOKIE_SEGURA=false npm start   # COOKIE_SEGURA=false solo porque localhost es http
+NODE_ENV=production COOKIE_SEGURA=false node --env-file=.env dist-server/index.mjs   # COOKIE_SEGURA=false solo porque localhost es http
 ```
+
+`npm start` arranca lo mismo pero no lee `.env`: sirve cuando las variables ya están en el entorno (como en el contenedor).
 
 ## Variables de entorno
 
@@ -87,6 +101,9 @@ NODE_ENV=production COOKIE_SEGURA=false npm start   # COOKIE_SEGURA=false solo p
 | `PORT` | Puerto del servidor | `3000` |
 | `PIN_MOSTRADOR_INICIAL` | PIN del mostrador, solo para la primera carga (4 a 8 números) | `1234` |
 | `PIN_ADMIN_INICIAL` | PIN de administración, solo para la primera carga, distinto del anterior | `987654` |
+| `PIN_ADMIN_RESTABLECER` | Recupera un PIN de administración olvidado: se aplica al reiniciar y cierra todas las sesiones. Se borra después de usarla | `246813` |
+| `PIN_MOSTRADOR_RESTABLECER` | Lo mismo para el PIN del mostrador | `1357` |
+| `SOPORTE_WHATSAPP` | WhatsApp de soporte para el botón de ayuda: código de país, área y número, sin signos. Sin ella, la ventana de ayuda ofrece la guía y kaptativa.com | `5491100000000` |
 | `COOKIE_SEGURA` | `false` solo en entornos servidos por http. En producción con HTTPS, no se define | `false` |
 | `STATIC_DIR` | Carpeta con la interfaz compilada (el Dockerfile ya la define) | `dist` |
 | `VITE_LOCAL_DATA` | `1` en desarrollo para usar datos del navegador sin servidor | `1` |
@@ -112,19 +129,23 @@ Los valores reales nunca se suben al repo: `.env` y `.env.*` están en `.gitigno
 src/
   domain/        motor de precios (cálculo exacto, orden de aplicación, redondeo comercial)
   services/      reglas de negocio: productos, proveedores, opciones, historial, copias
+  api/           cliente de la API del punto de venta (ventas, caja, stock, estadísticas)
   repositories/  dónde se guardan los datos: localStorage o la API (intercambiables)
   schemas/       esquemas Zod compartidos con el servidor
   auth/          pantalla de PIN, modo administración y sesión
-  pages/         pantallas (calculadora, productos, historial, administración)
-  components/    piezas de interfaz por área y primitivas en components/ui
+  pages/         pantallas (vender, caja, calculadora, productos, historial, guía, administración)
+  components/    piezas de interfaz por área (pos, products, layout, guide, support…) y primitivas en components/ui
   tests/         pruebas del motor y de los servicios
 server/
   db/            esquema Drizzle, migraciones y conversión entre tablas y tipos de la app
   acceso.ts      PIN, sesiones, límite de intentos y permisos
   datos.ts       rutas de datos, carga inicial y restauración de copias
+  pos.ts         ventas, caja, stock, estadísticas y fotos
+  respaldo.ts    copia de seguridad completa y su restauración
   app.ts         armado de Hono: cabeceras de seguridad, CSRF y archivos estáticos
 public/marca/    logo e isotipo de Alma Sana
-docs/            capturas y documentación
+public/guia/     capturas de la guía de uso
+docs/            guía de uso, capturas y documentación
 ```
 
 ## Arquitectura
@@ -145,13 +166,16 @@ flowchart LR
   A --> DB
 ```
 
-Permisos: el mostrador puede calcular, guardar en el historial y cargar, actualizar o desactivar productos. Borrar un producto pide el PIN de administración. Tipos, opciones comerciales, presentaciones, proveedores, configuración, PIN y restauración de copias requieren el PIN de administración, y el servidor lo exige aunque la interfaz oculte esas pantallas.
+El punto de venta (ventas, caja, stock, estadísticas y fotos) va siempre contra la API: el servidor calcula los importes con los precios guardados, numera los comprobantes y usa el id de la venta para no duplicarla si el cobro se reintenta.
+
+Permisos: el mostrador puede vender, abrir y cerrar la caja, registrar ingresos y retiros, calcular, guardar en el historial y cargar, actualizar o desactivar productos. Anular ventas o movimientos de efectivo, cargar o corregir stock, ver costos, ganancia y estadísticas, borrar productos, tipos, opciones comerciales, presentaciones, proveedores, configuración, PIN y copias requieren el PIN de administración, y el servidor lo exige aunque la interfaz oculte esas pantallas.
 
 ## Pruebas y calidad
 
 - **Motor de precios:** los seis casos de aceptación de la planilla original (por ejemplo, costo 22.357 por kilo → $52.886,60), el orden de aplicación, que no se redondee en pasos intermedios, las presentaciones, el redondeo comercial y el formato de importes argentinos.
 - **Servicios:** productos, opciones, proveedores (CUIT, unicidad, bajas bloqueadas si tienen productos, actualización por lista) y migración de copias viejas.
-- **API:** 16 pruebas de integración contra un Postgres real: ingreso con PIN, límite de intentos, permisos por rol, CSRF, restauración atómica y errores de la base.
+- **Stock desde la lista:** cómo se interpreta lo escrito (`10`, `+10`, `250 g`) y sus errores.
+- **API:** 38 pruebas de integración contra un Postgres real: ingreso con PIN, límite de intentos, permisos por rol y CSRF; ventas con pago mixto, caja cerrada, stock negativo, anulación de ventas y de movimientos, cierre con arqueo y estadísticas; copia completa, restauración atómica y restablecimiento de PIN.
 
 ```bash
 npm test
@@ -167,7 +191,7 @@ En producción tiene que servirse por HTTPS: la cookie de sesión es `Secure`.
 
 ## Próximos pasos
 
-- Si dos dispositivos editan el mismo registro a la vez, queda el último cambio. Más adelante se puede avisar del conflicto.
+- Si dos dispositivos editan el mismo producto a la vez, queda el último cambio. Más adelante se puede avisar del conflicto.
 - Copias automáticas de la base desde Dokploy.
 - Registro de quién cambió cada precio.
 
