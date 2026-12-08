@@ -1,0 +1,107 @@
+# Revisión automática de calidad (kit de calidad de kaptativa-brain).
+# Corre en cada push a main, master o dev y en cada pull request. Si algo falla, GitHub lo marca en rojo
+# y el despliegue (job "desplegar", solo desde main/master) no corre.
+name: calidad
+on:
+  push:
+    branches: [main, master, dev]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: calidad-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secretos:
+    name: Claves filtradas (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Buscar claves y tokens en el código
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:latest dir /repo --redact --no-banner -v
+
+  codigo:
+    name: Lint, tipos, tests y build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Detectar gestor de paquetes
+        id: pm
+        run: |
+          if [ ! -f package.json ]; then echo "hay=no" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "hay=si" >> "$GITHUB_OUTPUT"
+          if [ -f pnpm-lock.yaml ]; then echo "pm=pnpm" >> "$GITHUB_OUTPUT"
+          elif [ -f yarn.lock ]; then echo "pm=yarn" >> "$GITHUB_OUTPUT"
+          else echo "pm=npm" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.pm.outputs.hay == 'si'
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: ${{ hashFiles('.nvmrc') != '' && '.nvmrc' || '' }}
+          node-version: ${{ hashFiles('.nvmrc') == '' && '22' || '' }}
+          cache: ${{ (steps.pm.outputs.pm == 'npm' && hashFiles('package-lock.json') != '') && 'npm' || '' }}
+      - if: steps.pm.outputs.pm == 'pnpm'
+        run: npm install -g pnpm
+      - name: Instalar dependencias
+        if: steps.pm.outputs.hay == 'si'
+        run: |
+          case "${{ steps.pm.outputs.pm }}" in
+            pnpm) pnpm install --frozen-lockfile ;;
+            yarn) yarn install --frozen-lockfile ;;
+            *) if [ -f package-lock.json ]; then npm ci; else npm install; fi ;;
+          esac
+      - name: Lint
+        if: steps.pm.outputs.hay == 'si'
+        run: ${{ steps.pm.outputs.pm }} run --if-present lint
+      - name: Tipos
+        if: steps.pm.outputs.hay == 'si'
+        run: |
+          if node -e "process.exit(require('./package.json').scripts?.typecheck?0:1)"; then ${{ steps.pm.outputs.pm }} run typecheck
+          elif [ -f tsconfig.json ] && [ -x node_modules/.bin/tsc ]; then node_modules/.bin/tsc --noEmit -p .
+          else echo "sin chequeo de tipos"; fi
+      - name: Tests
+        if: steps.pm.outputs.hay == 'si'
+        run: |
+          if node -e "const t=require('./package.json').scripts?.test;process.exit(t && !/no test specified/.test(t)?0:1)"; then ${{ steps.pm.outputs.pm }} run test
+          else
+            echo "::warning title=Sin tests::El proyecto no tiene script \"test\": este cambio no está probado automáticamente. Agregá tests (skill tdd / vitest)."
+            echo "### ⚠ Sin tests" >> "$GITHUB_STEP_SUMMARY"
+            echo "El proyecto no tiene script \`test\`: nada de este cambio se probó automáticamente." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Build
+        if: steps.pm.outputs.hay == 'si'
+        run: ${{ steps.pm.outputs.pm }} run --if-present build
+      - name: Dependencias con vulnerabilidades críticas
+        if: steps.pm.outputs.hay == 'si' && steps.pm.outputs.pm == 'npm'
+        run: npm audit --omit=dev --audit-level=critical
+
+  seguridad:
+    name: Escaneo de seguridad (semgrep)
+    runs-on: ubuntu-latest
+    container: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@v4
+      - name: Semgrep (solo hallazgos graves frenan)
+        run: semgrep scan --config p/default --severity ERROR --error --metrics=off
+
+  desplegar:
+    name: Desplegar en Dokploy
+    needs: [secretos, codigo, seguridad]
+    # Solo desde la rama principal: un push a dev o a una rama de trabajo nunca despliega.
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pedir el despliegue a Dokploy (solo si el proyecto lo tiene configurado)
+        env:
+          DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
+          DOKPLOY_TOKEN: ${{ secrets.DOKPLOY_TOKEN }}
+          DOKPLOY_APP_ID: ${{ secrets.DOKPLOY_APP_ID }}
+        run: |
+          if [ -z "$DOKPLOY_URL" ] || [ -z "$DOKPLOY_TOKEN" ] || [ -z "$DOKPLOY_APP_ID" ]; then
+            echo "Sin despliegue configurado (faltan DOKPLOY_URL / DOKPLOY_TOKEN / DOKPLOY_APP_ID): no se despliega."; exit 0
+          fi
+          curl -fsS -X POST "$DOKPLOY_URL/api/application.deploy" \
+            -H "x-api-key: $DOKPLOY_TOKEN" -H "Content-Type: application/json" \
+            -d "{\"applicationId\":\"$DOKPLOY_APP_ID\"}"
+          echo "Despliegue pedido a Dokploy."

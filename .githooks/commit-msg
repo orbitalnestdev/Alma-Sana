@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# commit-msg → los commits van solo a nombre de Eliana. Borra del mensaje cualquier firma de un agente o
+# modelo (Co-Authored-By de Claude, Codex, OpenCode, Copilot, Gemini, Cursor, MiniMax…) y las líneas
+# "Generated with …". Los coautores humanos no se tocan.
+f="$1"; [ -f "$f" ] || exit 0
+A='claude|anthropic|codex|openai|chatgpt|gpt-|opencode|copilot|gemini|cursor|minimax|mcode|glm|kimi|qwen|deepseek|aider|devin|\bamp\b|droid|factory|hermes|grok|\bbot\b|\bai\b'
+sed -i -E "/^[[:space:]]*co-authored-by:.*($A)/Id; /generated (with|by) .*(claude|codex|opencode|copilot|gemini|cursor|chatgpt|openai|aider)/Id; /^[[:space:]]*🤖/d" "$f"
+# sin líneas en blanco colgando al final
+printf '%s\n' "$(cat "$f")" > "$f"
+exit 0

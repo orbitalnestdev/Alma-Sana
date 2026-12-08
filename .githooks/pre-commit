@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Control de calidad antes de cada commit (kit de calidad de kaptativa-brain). Frena el commit si:
+#   1. se está subiendo un archivo .env con valores reales
+#   2. hay claves o tokens en lo que se va a subir (gitleaks; si no está instalado, una búsqueda básica)
+#   3. falla el lint o el chequeo de tipos del proyecto (o no se pueden correr porque faltan las dependencias)
+# Saltarlo en una emergencia: git commit --no-verify (la revisión en GitHub igual lo va a frenar).
+set -u
+rojo() { printf '\033[1;31m✘ %s\033[0m\n' "$*"; }; ok() { printf '\033[32m✔ %s\033[0m\n' "$*"; }
+fallo=0
+mapfile -t ARCHIVOS < <(git diff --cached --name-only --diff-filter=ACMR)
+[ ${#ARCHIVOS[@]} -eq 0 ] && exit 0
+
+# 1. Archivos .env
+for f in "${ARCHIVOS[@]}"; do
+  case "$(basename "$f")" in
+    .env.ejemplo|.env.example|.env.sample|.env.template) ;;
+    .env|.env.*) rojo "No se suben archivos .env: $f  (sacalo con: git rm --cached \"$f\")"; fallo=1 ;;
+  esac
+done
+
+# 2. Claves filtradas
+if command -v gitleaks >/dev/null; then
+  if gitleaks git --help >/dev/null 2>&1; then gitleaks git --pre-commit --staged --redact --no-banner -v >/tmp/gitleaks-$$.log 2>&1
+  else gitleaks protect --staged --redact --no-banner -v >/tmp/gitleaks-$$.log 2>&1; fi
+  if [ $? -ne 0 ]; then rojo "gitleaks encontró claves o tokens:"; grep -E "Finding|File|Line|RuleID" /tmp/gitleaks-$$.log | head -20; fallo=1; else ok "sin claves filtradas (gitleaks)"; fi
+  rm -f /tmp/gitleaks-$$.log
+else
+  patron='(AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{40,}|xox[baprs]-[A-Za-z0-9-]{10,}|sk_live_[A-Za-z0-9]{20,}|sk-(proj-|ant-)?[A-Za-z0-9_-]{32,}|AIza[0-9A-Za-z_-]{35}|APP_USR-[0-9a-f-]{20,})'
+  hallados=$(git diff --cached -U0 | grep -E '^\+' | grep -vE '^\+\+\+' | grep -nE "$patron" | head -5)
+  if [ -n "$hallados" ]; then rojo "Parece haber claves o tokens en lo que vas a subir:"; echo "$hallados" | cut -c1-160; fallo=1
+  else ok "sin claves a la vista (búsqueda básica; instalá gitleaks para un control completo)"; fi
+fi
+
+# 3. Lint y tipos (solo si es un proyecto con package.json)
+if [ -f package.json ]; then
+  if [ -f pnpm-lock.yaml ]; then pm=pnpm; elif [ -f yarn.lock ]; then pm=yarn; elif [ -f bun.lockb ] || [ -f bun.lock ]; then pm=bun; else pm=npm; fi
+  tiene() { node -e "process.exit(require('./package.json').scripts?.['$1'] ? 0 : 1)" 2>/dev/null; }
+  if [ ! -d node_modules ]; then
+    # Sin dependencias no se puede revisar: antes se salteaba en silencio y así entraban commits sin lint ni tipos.
+    if tiene lint || tiene typecheck || [ -f tsconfig.json ]; then
+      rojo "No están instaladas las dependencias (falta node_modules): no puedo correr lint ni tipos. Corré '$pm install' y volvé a commitear."
+      fallo=1
+    fi
+  else
+    if tiene lint; then
+      if $pm run -s lint >/tmp/lint-$$.log 2>&1; then ok "lint"; else rojo "falla el lint:"; tail -25 /tmp/lint-$$.log; fallo=1; fi
+    fi
+    if tiene typecheck; then
+      if $pm run -s typecheck >/tmp/tipos-$$.log 2>&1; then ok "tipos"; else rojo "fallan los tipos:"; tail -25 /tmp/tipos-$$.log; fallo=1; fi
+    elif [ -f tsconfig.json ] && [ -x node_modules/.bin/tsc ]; then
+      if node_modules/.bin/tsc --noEmit -p . >/tmp/tipos-$$.log 2>&1; then ok "tipos (tsc)"; else rojo "fallan los tipos (tsc):"; tail -25 /tmp/tipos-$$.log; fallo=1; fi
+    fi
+    rm -f /tmp/lint-$$.log /tmp/tipos-$$.log
+  fi
+fi
+
+if [ $fallo -ne 0 ]; then
+  printf '\n\033[1;31mCommit frenado por el control de calidad.\033[0m Corregí lo de arriba y volvé a intentar.\n'
+  exit 1
+fi
+exit 0
