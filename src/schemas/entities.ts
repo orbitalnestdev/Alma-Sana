@@ -147,11 +147,13 @@ export const appDataSchema = z.object({
   settings: settingsSchema,
 })
 
-export const BACKUP_APP_ID = 'herbogestion'
+export const BACKUP_APP_ID = 'almasana'
+/** Nombre con el que se exportaban las copias antes de la marca Alma Sana: se siguen aceptando. */
+const LEGACY_APP_ID = 'herbogestion'
 export const BACKUP_VERSION = 2
 
 export const backupSchema = z.object({
-  app: z.literal(BACKUP_APP_ID),
+  app: z.enum([BACKUP_APP_ID, LEGACY_APP_ID]),
   version: z.literal(BACKUP_VERSION),
   exportedAt: isoDate,
   data: appDataSchema,
@@ -165,7 +167,7 @@ export type Backup = z.infer<typeof backupSchema>
  */
 const productV1Schema = productSchema.omit({ supplierId: true }).extend({ supplier: z.string() })
 export const backupV1Schema = z.object({
-  app: z.literal(BACKUP_APP_ID),
+  app: z.enum([BACKUP_APP_ID, LEGACY_APP_ID]),
   version: z.literal(1),
   exportedAt: isoDate,
   data: appDataSchema.omit({ suppliers: true, products: true }).extend({ products: z.array(productV1Schema) }),

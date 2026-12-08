@@ -104,7 +104,7 @@ describe('Proveedores', () => {
     const { services, data } = await boot()
     const s = await services.suppliers.save(supplier('Herbal Sur'))
     const p = await productFor(services, data, s.id, '1000')
-    await services.suppliers.adjustCosts(s.id, '-5', { updatePrices: false })
+    await services.suppliers.adjustCosts(s.id, '−5', { updatePrices: false })
     const after = data().products.find((x) => x.id === p.id)!
     expect(after.cost).toBe('950')
     expect(after.finalPrice).toBe(p.finalPrice)

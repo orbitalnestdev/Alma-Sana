@@ -136,9 +136,10 @@ export function createSupplierService(repos: Repositories, store: AppStore) {
    */
   async function adjustCosts(id: ID, percentInput: string, options: { updatePrices: boolean }): Promise<CostUpdateResult> {
     find(id)
-    const raw = percentInput.trim()
+    // Acepta "10", "+10", "-5" y el signo menos tipográfico "−".
+    const raw = percentInput.trim().replace(/^[−–]/, '-')
     const negative = raw.startsWith('-')
-    const parsed = parsePercentInput(negative ? raw.slice(1) : raw)
+    const parsed = parsePercentInput(negative || raw.startsWith('+') ? raw.slice(1) : raw)
     if (!parsed.ok) throw new ServiceError(parsed.error)
     const percent = new Dec(parsed.value).times(negative ? -1 : 1)
     if (percent.isZero()) throw new ServiceError('Ingresá un porcentaje distinto de cero.')

@@ -40,8 +40,12 @@ export function createSettingsService(repos: Repositories, store: AppStore) {
         const type = data.productTypes.find((t) => t.id === settings.defaultProductTypeId)
         if (!type?.active) throw new ServiceError('El tipo de producto predeterminado tiene que estar activo.')
       }
-      if (settings.defaultPresentationId && !data.presentations.some((p) => p.id === settings.defaultPresentationId)) {
-        throw new ServiceError('La presentación predeterminada ya no existe.')
+      if (settings.defaultPresentationId) {
+        const pres = data.presentations.find((p) => p.id === settings.defaultPresentationId)
+        if (!pres) throw new ServiceError('La presentación predeterminada ya no existe.')
+        if (settings.defaultProductTypeId && pres.productTypeId !== settings.defaultProductTypeId) {
+          throw new ServiceError('La presentación predeterminada tiene que ser del tipo de producto predeterminado.')
+        }
       }
       const clean = { ...settings, businessName: settings.businessName.trim() }
       await repos.settings.save(clean)
