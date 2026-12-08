@@ -59,7 +59,7 @@ export function ProductCombobox({ id, value, onChange, onSelect, invalid }: Prop
         aria-activedescendant={showList ? `${listId}-${active}` : undefined}
         aria-invalid={invalid || undefined}
         autoComplete="off"
-        placeholder={products.length > 0 ? 'Escribí un nombre o buscá en el catálogo' : 'Por ejemplo: Manzanilla'}
+        placeholder={products.length > 0 ? 'Buscá o escribí un producto' : 'Por ejemplo: Manzanilla'}
         className="pl-9"
         value={value}
         onChange={(e) => {

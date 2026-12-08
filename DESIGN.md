@@ -66,3 +66,12 @@ Card, CardHeader, Tooltip, InfoTip, PageHeader, EmptyState, Kbd.
 - `<select>` nativos estilizados: en el celular abren el selector del sistema, más cómodo en el mostrador.
 - Textos en castellano rioplatense, sin tecnicismos ("Guardá", "Elegí").
 - Todo se prueba en 375 px además de escritorio. Tablas: en celular pasan a lista de tarjetas.
+
+## Celular y táctil
+
+- **Blancos de toque de 44 px y letra de 16 px en los campos** en pantallas táctiles (`max-lg:` y `pointer-coarse:`), para que iOS no haga zoom. El escritorio con mouse conserva su densidad.
+- **Barra inferior** (`MobileTabBar`) con Vender, Caja, Calculadora, Productos y Más (abre el menú). No aparece en Vender, que tiene su propia barra con el total y Cobrar, y se oculta mientras se escribe en un campo.
+- **Diálogos como hojas inferiores** debajo de 640 px: suben desde abajo, al alcance del pulgar, y respetan la barra de gestos (`env(safe-area-inset-bottom)`). Desde 640 px van centrados.
+- **Barra superior:** buscador (Ctrl K o "/"; en el celular, una lupa a pantalla completa), avisos, ayuda y chip de modo. En Vender no hay buscador global: manda el de la venta.
+- `touch-action: manipulation`, sin resaltado gris al tocar y estados `active:` en todo lo tocable (Tailwind 4 solo aplica `hover:` con mouse).
+- Las animaciones respetan `prefers-reduced-motion`.

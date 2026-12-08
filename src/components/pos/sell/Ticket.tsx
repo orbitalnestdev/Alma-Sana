@@ -135,6 +135,7 @@ function GramsInput({ name, kg, onChange }: { name: string; kg: string; onChange
       <span className="sr-only">Gramos de {name}</span>
       <input
         inputMode="numeric"
+        enterKeyHint="done"
         autoComplete="off"
         value={shown}
         onChange={(e) => setDraft(e.target.value)}
@@ -180,6 +181,7 @@ export function TicketExtras({ discount, discountText, note, onDiscount, onNote,
               <input
                 id={discountId}
                 inputMode="decimal"
+                enterKeyHint="done"
                 autoComplete="off"
                 autoFocus={showDiscount && discountText === ''}
                 value={discountText}

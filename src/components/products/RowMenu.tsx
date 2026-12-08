@@ -122,7 +122,7 @@ export function RowMenu({ label, items }: { label: string; items: RowMenuItem[] 
             aria-label={label}
             onKeyDown={onKeyDown}
             style={{ top: pos.top, left: pos.left, transform: pos.up ? 'translateY(-100%)' : undefined }}
-            className="fixed z-50 w-52 rounded-lg border border-line bg-surface p-1 shadow-pop"
+            className="fixed z-50 w-52 rounded-lg max-lg:w-60 border border-line bg-surface p-1 shadow-pop"
           >
             {items.map((item) => (
               <button
@@ -135,9 +135,9 @@ export function RowMenu({ label, items }: { label: string; items: RowMenuItem[] 
                   item.onSelect()
                 }}
                 className={cn(
-                  'flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-[13.5px] transition-colors duration-150',
+                  'flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-[13.5px] transition-colors duration-150 max-lg:h-11 max-lg:text-[14.5px] pointer-coarse:h-11',
                   'focus:outline-none focus-visible:bg-slate-100 disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0',
-                  item.tone === 'danger' ? 'text-danger hover:bg-red-50 focus-visible:bg-red-50' : 'text-ink hover:bg-slate-100',
+                  item.tone === 'danger' ? 'text-danger hover:bg-red-50 focus-visible:bg-red-50 active:bg-red-50' : 'text-ink hover:bg-slate-100 active:bg-slate-100',
                 )}
               >
                 {item.icon}

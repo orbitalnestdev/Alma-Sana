@@ -41,7 +41,7 @@ export function SessionsTable({ sessions, onOpen }: { sessions: CashSession[]; o
                       e.stopPropagation()
                       onOpen(s)
                     }}
-                    className="rounded font-medium text-brand-dark hover:underline"
+                    className="rounded font-medium text-brand-dark hover:underline max-lg:-my-2 max-lg:inline-flex max-lg:min-h-11 max-lg:min-w-11 max-lg:items-center pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:items-center"
                     aria-label={`Ver el cierre de la caja N.º ${s.number}`}
                   >
                     {s.number}

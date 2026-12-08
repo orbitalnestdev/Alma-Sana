@@ -73,6 +73,15 @@ export function crearApp({ db, cookieSegura, staticDir, soporteWhatsapp }: Opcio
 
   api.get('/health', async (c) => c.json({ ok: true }))
 
+  // Estado de la sesión sin error: al abrir la app sin sesión responde { role: null } (no un 401 en la consola).
+  api.get('/auth/estado', async (c) => {
+    let rol: string | null = null
+    await acceso.requiereSesion(c, async () => {
+      rol = c.get('rol')
+    })
+    return c.json({ role: rol })
+  })
+
   api.post('/auth/login', async (c) => {
     const body = pinBody.safeParse(await c.req.json().catch(() => null))
     const r = await acceso.probarPin(c, body.success ? body.data.pin : null)
@@ -82,7 +91,7 @@ export function crearApp({ db, cookieSegura, staticDir, soporteWhatsapp }: Opcio
   })
 
   api.use('/*', async (c, next) => {
-    if (c.req.path.endsWith('/auth/login') || c.req.path.endsWith('/health')) return next()
+    if (c.req.path.endsWith('/auth/login') || c.req.path.endsWith('/auth/estado') || c.req.path.endsWith('/health')) return next()
     return acceso.requiereSesion(c, next)
   })
 

@@ -118,6 +118,7 @@ function CountForm({ session, onCancel, onClosed }: { session: CashSession; onCa
             id={countId}
             autoFocus
             inputMode="decimal"
+            enterKeyHint="done"
             autoComplete="off"
             value={raw}
             aria-invalid={error ? true : undefined}

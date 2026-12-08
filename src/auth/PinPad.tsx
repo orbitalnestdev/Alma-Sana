@@ -24,7 +24,9 @@ export function PinPad({ value, onChange, onSubmit, disabled, error, tone = 'dar
   const dark = tone === 'dark'
 
   useEffect(() => {
-    inputRef.current?.focus()
+    // Con teclado físico se puede tipear el PIN enseguida. En lo táctil no se enfoca: el teclado en
+    // pantalla taparía el teclado grande de abajo.
+    if (!window.matchMedia('(pointer: coarse)').matches) inputRef.current?.focus()
   }, [])
 
   const press = (d: string) => {
@@ -62,7 +64,7 @@ export function PinPad({ value, onChange, onSubmit, disabled, error, tone = 'dar
         disabled={disabled}
         onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, PIN_MAX))}
         onKeyDown={onKeyDown}
-        className="sr-only"
+        className="sr-only text-base"
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? 'pin-error' : undefined}
       />
@@ -102,7 +104,7 @@ export function PinPad({ value, onChange, onSubmit, disabled, error, tone = 'dar
           disabled={disabled || value.length < PIN_MIN}
           className={cn(
             'flex h-14 items-center justify-center rounded-xl text-[15px] font-semibold transition-colors duration-150 disabled:opacity-40',
-            dark ? 'bg-dorado text-noche hover:bg-crema' : 'bg-brand text-white hover:bg-brand-hover',
+            dark ? 'bg-dorado text-noche hover:bg-crema active:bg-crema' : 'bg-brand text-white hover:bg-brand-hover active:bg-brand-dark',
           )}
         >
           Entrar

@@ -72,8 +72,8 @@ export function ModeMenu() {
         className={cn(
           'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full font-medium transition-colors duration-150',
           // Celular: solo el ícono, 44 px. Desde sm: chip con punto y texto.
-          'size-11 sm:size-auto sm:h-9 sm:pr-2.5 sm:pl-3 sm:text-[13px]',
-          isAdmin ? 'bg-dorado text-noche hover:bg-crema' : 'bg-slate-100 text-slate-700 hover:bg-slate-200',
+          'size-11 sm:size-auto sm:h-9 sm:pr-2.5 sm:pl-3 sm:text-[13px] max-lg:sm:h-11 pointer-coarse:sm:h-11',
+          isAdmin ? 'bg-dorado text-noche hover:bg-crema active:bg-crema' : 'bg-slate-100 text-slate-700 hover:bg-slate-200 active:bg-slate-200',
           open && 'ring-2 ring-lavanda/50',
         )}
       >

@@ -1,11 +1,12 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { ChevronDown, ChevronsLeft, ChevronsRight, Lock, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { SupportProvider } from '@/components/support/SupportProvider'
 import { useAuth } from '@/auth/AuthContext'
 import { useAppData } from '@/hooks/useApp'
 import { cn, Tooltip } from '../ui/primitives'
+import { MobileTabBar, TAB_BAR_HEIGHT } from './MobileTabBar'
 import { NAV_SECTIONS, titleForPath } from './navigation'
 import { TopBar } from './topbar/TopBar'
 
@@ -14,7 +15,7 @@ const COLLAPSE_KEY = 'almasana:ui:sidebar-collapsed'
 function Brand({ collapsed }: { collapsed: boolean }) {
   const { settings } = useAppData()
   return (
-    <Link to="/vender" className={cn('flex min-w-0 items-center gap-2.5', collapsed && 'justify-center')}>
+    <Link to="/vender" className={cn('flex min-h-11 min-w-0 items-center gap-2.5 rounded-lg', collapsed && 'justify-center')}>
       {/* Isotipo blanco sobre la lavanda de la marca, como en el logo */}
       <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-lavanda shadow-xs">
         <img src="/marca/isotipo-blanco.png" alt="" width={26} height={26} className="size-[26px]" />
@@ -65,7 +66,7 @@ function NavList({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: (
                 disabled={enAdmin}
                 aria-expanded={showAdmin}
                 aria-controls={listId}
-                className="mb-1 flex w-full items-center justify-between rounded-md px-2.5 py-1 text-[11px] font-medium tracking-[0.08em] text-muted uppercase transition-colors hover:text-brand-dark disabled:cursor-default disabled:hover:text-muted"
+                className="mb-1 flex w-full items-center justify-between rounded-md px-2.5 py-1 text-[11px] font-medium tracking-[0.08em] text-muted uppercase transition-colors hover:text-brand-dark active:text-brand-dark disabled:cursor-default disabled:hover:text-muted max-lg:min-h-11"
               >
                 {section.title}
                 {!enAdmin && <ChevronDown className={cn('size-3.5 transition-transform duration-200', showAdmin && 'rotate-180')} aria-hidden />}
@@ -83,11 +84,11 @@ function NavList({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: (
                       aria-label={collapsed ? item.label : undefined}
                       className={({ isActive }) =>
                         cn(
-                          'group relative flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] transition-colors duration-150',
+                          'group relative flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] transition-colors duration-150 max-lg:h-11 max-lg:text-[14.5px]',
                           collapsed && 'justify-center px-0',
                           isActive
                             ? 'bg-brand-soft font-medium text-brand-dark before:absolute before:inset-y-2 before:-left-3 before:w-[3px] before:rounded-r-full before:bg-lavanda'
-                            : 'text-slate-700 hover:bg-slate-100 hover:text-ink',
+                            : 'text-slate-700 hover:bg-slate-100 hover:text-ink active:bg-slate-200/70',
                         )
                       }
                     >
@@ -146,7 +147,7 @@ function Footer() {
 
 function SideFooter() {
   return (
-    <a href={KAPTATIVA} target="_blank" rel="noopener noreferrer" className="block px-2.5 pt-1 text-[11.5px] text-muted transition-colors hover:text-brand-dark">
+    <a href={KAPTATIVA} target="_blank" rel="noopener noreferrer" className="block px-2.5 pt-1 text-[11.5px] text-muted transition-colors hover:text-brand-dark max-lg:py-3.5">
       Desarrollado por <span className="font-medium">kaptativa</span>{' '}
       <span role="img" aria-label="con amor" className="text-[#e5383b]">
         ❤️
@@ -170,6 +171,8 @@ function Layout() {
   const { label } = titleForPath(location.pathname)
   // La pantalla de venta usa todo el ancho y no lleva pie: la vendedora necesita el espacio.
   const enVenta = location.pathname.startsWith('/vender')
+  // Celular y tablet: navegación inferior en todas las pantallas salvo Vender, que tiene su barra de cobro.
+  const conBarraInferior = !enVenta
 
   useEffect(() => {
     localStorage.setItem(COLLAPSE_KEY, collapsed ? '1' : '0')
@@ -220,13 +223,13 @@ function Layout() {
       <DialogPrimitive.Root open={mobileOpen} onOpenChange={setMobileOpen}>
         <DialogPrimitive.Portal>
           <DialogPrimitive.Overlay className="anim-overlay fixed inset-0 z-40 bg-slate-900/40 lg:hidden" />
-          <DialogPrimitive.Content className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col bg-surface shadow-pop focus:outline-none lg:hidden">
+          <DialogPrimitive.Content className="anim-drawer fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col bg-surface pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] shadow-pop focus:outline-none lg:hidden">
             <DialogPrimitive.Title className="sr-only">Menú</DialogPrimitive.Title>
             <DialogPrimitive.Description className="sr-only">Navegación principal de Alma Sana</DialogPrimitive.Description>
             <div className="flex h-16 shrink-0 items-center justify-between pr-3 pl-4">
               <Brand collapsed={false} />
               <DialogPrimitive.Close asChild>
-                <button type="button" aria-label="Cerrar menú" className="flex size-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-ink">
+                <button type="button" aria-label="Cerrar menú" className="flex size-11 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-ink active:bg-slate-200/70">
                   <X className="size-5" />
                 </button>
               </DialogPrimitive.Close>
@@ -239,8 +242,11 @@ function Layout() {
         </DialogPrimitive.Portal>
       </DialogPrimitive.Root>
 
-      <div className={cn('transition-[padding] duration-200', collapsed ? 'lg:pl-[68px]' : 'lg:pl-60')}>
-        <TopBar onOpenMenu={() => setMobileOpen(true)} />
+      <div
+        className={cn('transition-[padding] duration-200', collapsed ? 'lg:pl-[68px]' : 'lg:pl-60', conBarraInferior && 'max-lg:pb-[var(--tab-bar)]')}
+        style={{ '--tab-bar': `calc(${TAB_BAR_HEIGHT} + env(safe-area-inset-bottom))` } as CSSProperties}
+      >
+        <TopBar onOpenMenu={() => setMobileOpen(true)} showMenuButton={!conBarraInferior} />
         <main
           id="contenido"
           className={cn('mx-auto w-full', enVenta ? 'max-w-[1600px] px-3 py-3 sm:px-4 lg:px-5 lg:py-4' : 'max-w-[1280px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8')}
@@ -249,6 +255,8 @@ function Layout() {
         </main>
         {!enVenta && <Footer />}
       </div>
+
+      {conBarraInferior && <MobileTabBar onOpenMenu={() => setMobileOpen(true)} menuOpen={mobileOpen} />}
     </div>
   )
 }

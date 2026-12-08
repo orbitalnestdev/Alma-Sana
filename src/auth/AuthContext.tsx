@@ -27,8 +27,8 @@ export function AuthProvider({ children, offline = false }: { children: ReactNod
 
   const refresh = useCallback(async () => {
     try {
-      const me = await api<{ role: Role }>('GET', '/auth/me')
-      setState({ status: 'in', role: me.role })
+      const me = await api<{ role: Role | null }>('GET', '/auth/estado')
+      setState(me.role ? { status: 'in', role: me.role } : { status: 'locked' })
     } catch {
       setState({ status: 'locked' })
     }

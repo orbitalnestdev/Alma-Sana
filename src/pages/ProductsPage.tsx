@@ -1,4 +1,4 @@
-import { Calculator, Camera, Copy, PackagePlus, Pencil, Plus, Power, PowerOff, RefreshCw, SearchX, ShoppingBasket, Trash2 } from 'lucide-react'
+import { Calculator, Camera, ChevronDown, Copy, PackagePlus, Pencil, Plus, Power, PowerOff, RefreshCw, SearchX, ShoppingBasket, SlidersHorizontal, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -49,6 +49,9 @@ export function ProductsPage() {
   const [query, setQuery] = useState('')
   const [typeFilter, setTypeFilter] = useState('all')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
+  // Celular y tablet: los filtros se pliegan para que la lista aparezca enseguida.
+  const [showFilters, setShowFilters] = useState(false)
+  const [narrow] = useState(() => window.matchMedia('(max-width: 1023.98px)').matches)
   const [editor, setEditor] = useState<{ open: boolean; product?: Product; key: number }>({ open: false, key: 0 })
   const openEditor = (product?: Product) => setEditor((e) => ({ open: true, product, key: e.key + 1 }))
   const [busy, setBusy] = useState<string | null>(null)
@@ -144,6 +147,8 @@ export function ProductsPage() {
   const isEditingStock = (id: string, where: 'table' | 'card') => inlineStock.editing?.id === id && inlineStock.editing.where === where
 
   const filtersActive = query.trim() !== '' || typeFilter !== 'all' || supplierFilter !== 'all' || statusFilter !== 'all' || priceFilter !== 'all'
+  /** Filtros que quedan plegados en el celular (todo menos la búsqueda): se cuentan en el botón Filtros. */
+  const extraFilterCount = [typeFilter !== 'all', supplierFilter !== 'all', statusFilter !== 'all', priceFilter !== 'all'].filter(Boolean).length
   const clearFilters = () => {
     setQuery('')
     setTypeFilter('all')
@@ -239,7 +244,9 @@ export function ProductsPage() {
           data.products.length > 0 && (
             <>
               <Button onClick={() => void updateAll()} disabled={busy !== null || pendingCount === 0}>
-                <RefreshCw className={cn(busy === 'all' && 'motion-safe:animate-spin')} /> Actualizar todos los precios
+                <RefreshCw className={cn(busy === 'all' && 'motion-safe:animate-spin')} />
+                <span className="sm:hidden">Actualizar precios</span>
+                <span className="max-sm:hidden">Actualizar todos los precios</span>
               </Button>
               <Button variant="primary" onClick={openNew}>
                 <Plus /> Nuevo producto
@@ -265,24 +272,24 @@ export function ProductsPage() {
       ) : (
         <>
           {(pendingCount > 0 || reviewCount > 0 || lowStockCount > 0) && (
-            <div className="mb-4 flex flex-wrap items-center gap-2 text-[13px]" aria-live="polite">
+            <div className="mb-4 flex flex-wrap items-center gap-2 text-[13px] max-lg:gap-y-0" aria-live="polite">
               {pendingCount > 0 && (
-                <button type="button" className="rounded-md" onClick={() => setPriceFilter('outdated')} aria-pressed={priceFilter === 'outdated'}>
-                  <Badge tone="amber" className={cn('hover:bg-amber-100', priceFilter === 'outdated' && 'ring-2')}>
+                <button type="button" className="group inline-flex rounded-md max-lg:min-h-11 max-lg:items-center" onClick={() => setPriceFilter('outdated')} aria-pressed={priceFilter === 'outdated'}>
+                  <Badge tone="amber" className={cn('group-active:bg-amber-100 hover:bg-amber-100 max-lg:px-2.5 max-lg:py-1.5 max-lg:text-[13px]', priceFilter === 'outdated' && 'ring-2')}>
                     {pendingCount === 1 ? '1 precio desactualizado' : `${pendingCount} precios desactualizados`}
                   </Badge>
                 </button>
               )}
               {reviewCount > 0 && (
-                <button type="button" className="rounded-md" onClick={() => setPriceFilter('review')} aria-pressed={priceFilter === 'review'}>
-                  <Badge tone="red" className={cn('hover:bg-red-100', priceFilter === 'review' && 'ring-2')}>
+                <button type="button" className="group inline-flex rounded-md max-lg:min-h-11 max-lg:items-center" onClick={() => setPriceFilter('review')} aria-pressed={priceFilter === 'review'}>
+                  <Badge tone="red" className={cn('group-active:bg-red-100 hover:bg-red-100 max-lg:px-2.5 max-lg:py-1.5 max-lg:text-[13px]', priceFilter === 'review' && 'ring-2')}>
                     {reviewCount === 1 ? '1 producto necesita revisión' : `${reviewCount} productos necesitan revisión`}
                   </Badge>
                 </button>
               )}
               {lowStockCount > 0 && (
-                <button type="button" className="rounded-md" onClick={() => setPriceFilter('lowStock')} aria-pressed={priceFilter === 'lowStock'}>
-                  <Badge tone="amber" className={cn('hover:bg-amber-100', priceFilter === 'lowStock' && 'ring-2')}>
+                <button type="button" className="group inline-flex rounded-md max-lg:min-h-11 max-lg:items-center" onClick={() => setPriceFilter('lowStock')} aria-pressed={priceFilter === 'lowStock'}>
+                  <Badge tone="amber" className={cn('group-active:bg-amber-100 hover:bg-amber-100 max-lg:px-2.5 max-lg:py-1.5 max-lg:text-[13px]', priceFilter === 'lowStock' && 'ring-2')}>
                     {lowStockCount === 1 ? '1 producto con stock bajo' : `${lowStockCount} productos con stock bajo`}
                   </Badge>
                 </button>
@@ -294,13 +301,29 @@ export function ProductsPage() {
           <Card>
             <div className="flex flex-col gap-3 border-b border-line p-4">
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_160px_190px_180px]">
-                <SearchInput
-                  className="sm:col-span-2 lg:col-span-1"
-                  placeholder="Buscar por nombre, SKU, categoría o proveedor"
-                  aria-label="Buscar productos"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                />
+                <div className="flex gap-2 sm:col-span-2 lg:col-span-1">
+                  <SearchInput
+                    className="min-w-0 flex-1"
+                    placeholder={narrow ? 'Buscar producto' : 'Buscar por nombre, SKU, categoría o proveedor'}
+                    aria-label="Buscar productos"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                  />
+                  <Button
+                    className="lg:hidden"
+                    aria-expanded={showFilters}
+                    aria-controls="filtros-productos"
+                    onClick={() => setShowFilters((v) => !v)}
+                  >
+                    <SlidersHorizontal aria-hidden />
+                    Filtros
+                    {extraFilterCount > 0 && (
+                      <span className="tnum flex size-5 items-center justify-center rounded-full bg-brand text-[11.5px] font-semibold text-white">{extraFilterCount}</span>
+                    )}
+                    <ChevronDown className={cn('transition-transform duration-200', showFilters && 'rotate-180')} aria-hidden />
+                  </Button>
+                </div>
+                <div id="filtros-productos" className={cn('contents', !showFilters && 'max-lg:hidden')}>
                 <Select aria-label="Filtrar por tipo de producto" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
                   <option value="all">Todos los tipos</option>
                   {data.productTypes.map((t) => (
@@ -325,9 +348,10 @@ export function ProductsPage() {
                   <option value="active">Solo activos</option>
                   <option value="inactive">Solo inactivos</option>
                 </Select>
+                </div>
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap gap-x-5 gap-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-3 max-lg:gap-1">
+                <div className={cn('flex flex-wrap gap-x-5 gap-y-2 max-lg:gap-y-0', !showFilters && 'max-lg:hidden')}>
                   <Checkbox checked={priceFilter === 'outdated'} onChange={(v) => setPriceFilter(v ? 'outdated' : 'all')} label="Solo precios desactualizados" />
                   <Checkbox checked={priceFilter === 'review'} onChange={(v) => setPriceFilter(v ? 'review' : 'all')} label="Solo los que necesitan revisión" />
                   <Checkbox checked={priceFilter === 'lowStock'} onChange={(v) => setPriceFilter(v ? 'lowStock' : 'all')} label="Stock bajo" />
@@ -337,7 +361,7 @@ export function ProductsPage() {
                   {filtersActive && (
                     <>
                       {' · '}
-                      <button type="button" className="rounded font-medium text-brand hover:underline" onClick={clearFilters}>
+                      <button type="button" className="rounded font-medium text-brand hover:underline max-lg:-my-3 max-lg:inline-flex max-lg:min-h-11 max-lg:items-center max-lg:px-1" onClick={clearFilters}>
                         Limpiar filtros
                       </button>
                     </>
@@ -451,16 +475,17 @@ export function ProductsPage() {
                       <div className="flex items-start justify-between gap-3">
                         <ProductThumb product={r.product} type={r.type} className={cn('size-12 rounded-lg', !r.product.active && 'opacity-60')} />
                         <div className="min-w-0 flex-1">
+                          {/* Nombre y datos forman un solo blanco de toque (44 px) que abre la edición. */}
                           <button
                             type="button"
-                            className={cn('block max-w-full truncate rounded text-left text-[14.5px] font-medium', r.product.active ? 'text-ink' : 'text-muted')}
+                            className="-mx-1.5 -my-1 block min-h-11 w-[calc(100%+0.75rem)] rounded-lg px-1.5 py-1 text-left transition-colors active:bg-slate-100"
                             onClick={() => openEditor(r.product)}
                           >
-                            {r.product.name}
+                            <span className={cn('block truncate text-[14.5px] font-medium', r.product.active ? 'text-ink' : 'text-muted')}>{r.product.name}</span>
+                            <span className="block truncate text-[12.5px] text-muted">
+                              {[r.type?.name ?? 'Tipo eliminado', supplierName(r), r.product.sku, r.product.category].filter(Boolean).join(' · ')}
+                            </span>
                           </button>
-                          <p className="truncate text-[12.5px] text-muted">
-                            {[r.type?.name ?? 'Tipo eliminado', supplierName(r), r.product.sku, r.product.category].filter(Boolean).join(' · ')}
-                          </p>
                         </div>
                         <div className="-mt-1 -mr-2 flex shrink-0 items-center">
                           {!r.product.active && <StatusBadge active={false} />}

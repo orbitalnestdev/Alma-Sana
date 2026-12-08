@@ -43,8 +43,8 @@ export function PeriodPicker({ value, onChange }: { value: Period; onChange: (p:
                 aria-checked={active}
                 onClick={() => pick(k)}
                 className={cn(
-                  'h-8 rounded-md px-3 text-[13px] font-medium whitespace-nowrap transition-colors duration-150',
-                  active ? 'bg-surface text-brand-dark shadow-xs ring-1 ring-line' : 'text-slate-700 hover:bg-white/60 hover:text-ink',
+                  'h-8 rounded-md px-3 text-[13px] font-medium whitespace-nowrap transition-colors duration-150 max-lg:h-11 max-sm:px-1',
+                  active ? 'bg-surface text-brand-dark shadow-xs ring-1 ring-line' : 'text-slate-700 hover:bg-white/60 hover:text-ink active:bg-white/80',
                 )}
               >
                 {PERIOD_LABELS[k]}

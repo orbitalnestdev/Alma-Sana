@@ -79,6 +79,14 @@ describe('Acceso con PIN', () => {
     expect(r.status).toBe(401)
   })
 
+  it('el estado de la sesión responde sin error con o sin sesión', async () => {
+    const sin = await cliente().req('GET', '/auth/estado')
+    expect(sin.status).toBe(200)
+    expect(sin.json).toEqual({ role: null })
+    const con = await (await logueado(PIN_MOSTRADOR)).req('GET', '/auth/estado')
+    expect(con.json).toEqual({ role: 'counter' })
+  })
+
   it('el WhatsApp de soporte solo se ve con sesión', async () => {
     expect((await cliente().req('GET', '/soporte')).status).toBe(401)
     const r = await (await logueado(PIN_MOSTRADOR)).req('GET', '/soporte')

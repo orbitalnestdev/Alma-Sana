@@ -132,6 +132,7 @@ export function StockDialog({ productId, open, onOpenChange }: Props) {
               <Input
                 id={id('qty')}
                 inputMode="decimal"
+                enterKeyHint="done"
                 autoComplete="off"
                 autoFocus
                 placeholder="0"

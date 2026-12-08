@@ -1,14 +1,22 @@
 {
+  "id": "/",
   "name": "Alma Sana · Gestión de precios",
   "short_name": "Alma Sana",
+  "description": "Punto de venta, caja, productos y precios del local.",
   "lang": "es-AR",
-  "start_url": "/calculadora",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#7978C2",
   "theme_color": "#7978C2",
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Vender", "url": "/vender", "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Caja", "url": "/caja", "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Productos y stock", "url": "/productos", "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
   ]
 }

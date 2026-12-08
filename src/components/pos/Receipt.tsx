@@ -6,6 +6,7 @@ import { useAppData, useFormat } from '@/hooks/useApp'
 import { EMPTY_RECEIPT_INFO } from '@/types'
 import { PAYMENT_METHOD_LABELS, type Sale, type SaleItem } from '@/types/pos'
 import { cn } from '../ui/primitives'
+import { sheetClasses } from '../ui/dialog'
 
 const dateFormat = new Intl.DateTimeFormat('es-AR', {
   timeZone: 'America/Argentina/Buenos_Aires',
@@ -159,7 +160,10 @@ export function ReceiptDialog({ sale, open, onOpenChange, primaryLabel = 'Nueva 
               e.preventDefault()
               document.getElementById('receipt-primary')?.focus()
             }}
-            className="anim-dialog fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-24px)] w-[calc(100vw-24px)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-pop focus:outline-none"
+            className={cn(
+              'anim-dialog fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-24px)] w-[calc(100vw-24px)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-pop focus:outline-none',
+              sheetClasses,
+            )}
           >
             {sale && (
               <>
@@ -182,7 +186,7 @@ export function ReceiptDialog({ sale, open, onOpenChange, primaryLabel = 'Nueva 
                     </div>
                   </div>
                   <DialogPrimitive.Close asChild>
-                    <button type="button" aria-label="Cerrar" className="-mt-1 -mr-2 flex size-9 items-center justify-center rounded-lg text-muted hover:bg-slate-100 hover:text-ink">
+                    <button type="button" aria-label="Cerrar" className="-mt-1 -mr-2 flex size-9 items-center justify-center rounded-lg text-muted transition-colors hover:bg-slate-100 hover:text-ink active:bg-slate-200/70 max-lg:-mt-2.5 max-lg:-mr-3 max-lg:size-11">
                       <X className="size-4" aria-hidden />
                     </button>
                   </DialogPrimitive.Close>
@@ -193,7 +197,7 @@ export function ReceiptDialog({ sale, open, onOpenChange, primaryLabel = 'Nueva 
                     <span className="tnum text-[30px] leading-none font-semibold tracking-tight text-dorado">{format.money(sale.change)}</span>
                   </div>
                 )}
-                <div className="min-h-0 flex-1 overflow-y-auto bg-slate-50/70 px-4 py-5">
+                <div className="min-h-0 flex-1 overscroll-contain overflow-y-auto bg-slate-50/70 px-4 py-5">
                   <div className="mx-auto max-w-[340px] rounded-lg border border-line bg-surface px-4 py-5 shadow-xs">
                     <ReceiptView sale={sale} />
                   </div>
@@ -202,7 +206,7 @@ export function ReceiptDialog({ sale, open, onOpenChange, primaryLabel = 'Nueva 
                   <button
                     type="button"
                     onClick={() => window.print()}
-                    className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-line bg-surface text-[15px] font-medium shadow-xs transition-colors hover:bg-slate-50"
+                    className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-line bg-surface text-[15px] font-medium shadow-xs transition-colors hover:bg-slate-50 active:bg-slate-100"
                   >
                     <Printer className="size-4.5" aria-hidden /> Imprimir
                   </button>

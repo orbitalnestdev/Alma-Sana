@@ -281,7 +281,7 @@ export function CommandSearch() {
             if (!open && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) setOpen(true)
             inline.onKeyDown(e)
           }}
-          className="h-10 w-full rounded-lg border border-line bg-slate-50 pr-16 pl-9 text-[13.5px] text-ink transition-colors duration-150 placeholder:text-muted hover:border-slate-300 focus:border-brand-hover focus:bg-surface focus:ring-3 focus:ring-brand-hover/15 focus:outline-none"
+          className="h-10 w-full rounded-lg border border-line bg-slate-50 pr-16 pl-9 text-[13.5px] text-ink max-lg:h-11 max-lg:text-base pointer-coarse:h-11 pointer-coarse:text-base transition-colors duration-150 placeholder:text-muted hover:border-slate-300 focus:border-brand-hover focus:bg-surface focus:ring-3 focus:ring-brand-hover/15 focus:outline-none"
         />
         <span className="pointer-events-none absolute top-1/2 right-2.5 flex -translate-y-1/2 items-center gap-0.5" aria-hidden>
           <Kbd>{isMac ? '⌘' : 'Ctrl'}</Kbd>

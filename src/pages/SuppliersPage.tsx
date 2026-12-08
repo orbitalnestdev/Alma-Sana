@@ -234,14 +234,14 @@ export function SuppliersPage() {
                       <div className="min-w-0">
                         <button
                           type="button"
-                          className={cn('block max-w-full truncate rounded text-left text-[14.5px] font-medium', s.active ? 'text-ink' : 'text-muted')}
+                          className="-mx-1.5 -my-1 block min-h-11 w-[calc(100%+0.75rem)] rounded-lg px-1.5 py-1 text-left transition-colors active:bg-slate-100"
                           onClick={() => openEditor(s)}
                         >
-                          {s.name}
+                          <span className={cn('block truncate text-[14.5px] font-medium', s.active ? 'text-ink' : 'text-muted')}>{s.name}</span>
+                          <span className="block truncate text-[12.5px] text-muted">
+                            {[s.contactName, s.cuit && `CUIT ${formatCuit(s.cuit)}`].filter(Boolean).join(' · ') || 'Sin datos de contacto'}
+                          </span>
                         </button>
-                        <p className="truncate text-[12.5px] text-muted">
-                          {[s.contactName, s.cuit && `CUIT ${formatCuit(s.cuit)}`].filter(Boolean).join(' · ') || 'Sin datos de contacto'}
-                        </p>
                       </div>
                       <div className="-mt-1 -mr-2 flex shrink-0 items-center">
                         {!s.active && <StatusBadge active={false} />}
@@ -249,10 +249,10 @@ export function SuppliersPage() {
                       </div>
                     </div>
                     {(s.phone || s.email) && (
-                      <div className="flex flex-col gap-1.5 text-[13px]">
+                      <div className="flex flex-col gap-1.5 text-[13px] max-lg:gap-0">
                         {s.phone && <PhoneLinks supplier={s} />}
                         {s.email && (
-                          <a href={`mailto:${s.email}`} className="inline-flex min-w-0 items-center gap-1.5 text-brand hover:underline">
+                          <a href={`mailto:${s.email}`} className="inline-flex min-w-0 items-center gap-1.5 text-brand hover:underline max-lg:min-h-11">
                             <Mail className="size-3.5 shrink-0" aria-hidden />
                             <span className="truncate">{s.email}</span>
                           </a>
@@ -289,7 +289,7 @@ function PhoneLinks({ supplier }: { supplier: Supplier }) {
   const tel = supplier.phone.replace(/[^\d+]/g, '')
   return (
     <div className="flex items-center gap-1.5">
-      <a href={`tel:${tel}`} className="tnum inline-flex items-center gap-1.5 rounded whitespace-nowrap text-ink hover:text-brand" aria-label={`Llamar a ${supplier.name}: ${supplier.phone}`}>
+      <a href={`tel:${tel}`} className="tnum inline-flex items-center gap-1.5 rounded whitespace-nowrap text-ink hover:text-brand max-lg:min-h-11" aria-label={`Llamar a ${supplier.name}: ${supplier.phone}`}>
         <Phone className="size-3.5 text-muted" aria-hidden />
         {supplier.phone}
       </a>
@@ -299,7 +299,7 @@ function PhoneLinks({ supplier }: { supplier: Supplier }) {
             href={`https://wa.me/${wa}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex size-7 items-center justify-center rounded-md text-brand transition-colors duration-150 hover:bg-brand-soft"
+            className="inline-flex size-7 items-center justify-center rounded-md text-brand transition-colors duration-150 hover:bg-brand-soft active:bg-brand-soft max-lg:size-11"
             aria-label={`Escribir por WhatsApp a ${supplier.name}`}
           >
             <MessageCircle className="size-4" aria-hidden />

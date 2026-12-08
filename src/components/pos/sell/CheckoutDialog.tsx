@@ -5,6 +5,7 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'rea
 import { Dec, parseMoneyInput } from '@/domain/pricing/money'
 import { useFormat } from '@/hooks/useApp'
 import { PAYMENT_METHOD_LABELS, type PaymentInput, type PaymentMethod } from '@/types/pos'
+import { sheetClasses } from '../../ui/dialog'
 import { Button, cn, Kbd } from '../../ui/primitives'
 import { apiAmount } from './cart'
 
@@ -51,6 +52,7 @@ export function CheckoutDialog({ open, onOpenChange, ...rest }: Props) {
           className={cn(
             'anim-dialog fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-24px)] w-[calc(100vw-24px)] max-w-xl -translate-x-1/2 -translate-y-1/2 flex-col',
             'overflow-hidden rounded-2xl border border-line bg-surface shadow-pop focus:outline-none',
+            sheetClasses,
           )}
         >
           <CheckoutBody {...rest} onCancel={() => onOpenChange(false)} />
@@ -206,21 +208,44 @@ function CheckoutBody({ total, itemsLabel, busy, error, onConfirm, onCancel }: O
       <div className="relative shrink-0 bg-noche px-5 pt-4 pb-5 text-white sm:px-6">
         <DialogPrimitive.Title className="text-[13.5px] font-medium text-crema/85">Cobrar · {itemsLabel}</DialogPrimitive.Title>
         <DialogPrimitive.Description className="sr-only">Elegí el medio de pago y confirmá el cobro.</DialogPrimitive.Description>
-        <p className="tnum mt-1 text-[44px] leading-none font-semibold tracking-tight text-dorado sm:text-[52px]">{format.money(total)}</p>
+        <p className="tnum mt-1 text-[40px] leading-none font-semibold tracking-tight text-dorado sm:text-[52px]">{format.money(total)}</p>
         <DialogPrimitive.Close asChild>
           <button
             type="button"
             aria-label="Cerrar"
             data-native-enter="1"
             disabled={busy}
-            className="absolute top-2.5 right-2.5 flex size-11 items-center justify-center rounded-lg text-lavanda-claro transition-colors hover:bg-noche-alto hover:text-white"
+            className="absolute top-2.5 right-2.5 flex size-11 items-center justify-center rounded-lg text-lavanda-claro transition-colors hover:bg-noche-alto hover:text-white active:bg-noche-alto"
           >
             <X className="size-5" aria-hidden />
           </button>
         </DialogPrimitive.Close>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 sm:px-6">
+      <div className="min-h-0 flex-1 overscroll-contain overflow-y-auto px-5 py-4 sm:px-6">
+        {/* Dividir pago queda junto a los medios: a la vista sin desplazarse, también en el celular. */}
+        <div className="-mt-1 mb-2 flex min-h-11 items-center justify-between gap-3">
+          <p className="text-[13px] font-medium text-muted">{split ? 'Pago dividido' : 'Medio de pago'}</p>
+          {!split ? (
+            <button
+              type="button"
+              onClick={startSplit}
+              data-native-enter="1"
+              className="-mr-2 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-[13.5px] font-medium text-brand-dark transition-colors hover:bg-brand-soft active:bg-brand-soft"
+            >
+              <Split className="size-4" aria-hidden /> Dividir pago
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={stopSplit}
+              data-native-enter="1"
+              className="-mr-2 inline-flex min-h-11 items-center rounded-lg px-2 text-[13.5px] text-muted transition-colors hover:bg-slate-100 hover:text-ink active:bg-slate-100"
+            >
+              Pagar con un solo medio
+            </button>
+          )}
+        </div>
         {!split ? (
           <>
             <div role="radiogroup" aria-label="Medio de pago" className="grid grid-cols-3 gap-2">
@@ -238,7 +263,7 @@ function CheckoutBody({ total, itemsLabel, busy, error, onConfirm, onCancel }: O
                     }}
                     className={cn(
                       'flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-xl border px-1 text-[14px] font-medium transition-colors duration-150 [&_svg]:size-6',
-                      selected ? 'border-brand bg-brand-soft text-brand-dark ring-1 ring-brand' : 'border-line bg-surface text-ink hover:border-slate-300 hover:bg-slate-50',
+                      selected ? 'border-brand bg-brand-soft text-brand-dark ring-1 ring-brand' : 'border-line bg-surface text-ink hover:border-slate-300 hover:bg-slate-50 active:bg-slate-100',
                     )}
                   >
                     {m.icon}
@@ -266,6 +291,14 @@ function CheckoutBody({ total, itemsLabel, busy, error, onConfirm, onCancel }: O
                     inputMode="decimal"
                     autoComplete="off"
                     autoFocus={!split && isDesktop}
+                    enterKeyHint={isDesktop ? 'go' : 'done'}
+                    onKeyDown={(e) => {
+                      // En el celular, "Listo" solo cierra el teclado: se ve el vuelto y se confirma con el botón.
+                      if (e.key === 'Enter' && !isDesktop) {
+                        e.preventDefault()
+                        e.currentTarget.blur()
+                      }
+                    }}
                     value={received}
                     onChange={(e) => setReceived(e.target.value)}
                     placeholder={`${format.number(cashDue)} (justo)`}
@@ -294,24 +327,16 @@ function CheckoutBody({ total, itemsLabel, busy, error, onConfirm, onCancel }: O
           </div>
         )}
 
-        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
-          {!split ? (
-            <button type="button" onClick={startSplit} data-native-enter="1" className="inline-flex min-h-11 items-center gap-1.5 rounded px-1 py-1.5 text-[13.5px] font-medium text-brand-dark hover:underline sm:min-h-0">
-              <Split className="size-4" aria-hidden /> Dividir pago
-            </button>
-          ) : (
-            <>
-              {rows.length < MAX_ROWS && (
-                <button type="button" onClick={addRow} data-native-enter="1" className="inline-flex items-center gap-1.5 rounded px-1 py-1.5 text-[13.5px] font-medium text-brand-dark hover:underline">
-                  <Plus className="size-4" aria-hidden /> Agregar otro medio
-                </button>
-              )}
-              <button type="button" onClick={stopSplit} data-native-enter="1" className="rounded px-1 py-1.5 text-[13.5px] text-muted hover:text-ink hover:underline">
-                Pagar con un solo medio
-              </button>
-            </>
-          )}
-        </div>
+        {split && rows.length < MAX_ROWS && (
+          <button
+            type="button"
+            onClick={addRow}
+            data-native-enter="1"
+            className="mt-2 -ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-[13.5px] font-medium text-brand-dark transition-colors hover:bg-brand-soft active:bg-brand-soft"
+          >
+            <Plus className="size-4" aria-hidden /> Agregar otro medio
+          </button>
+        )}
 
         {split && (
           <p className={cn('tnum mt-2 flex items-center gap-2 text-[13.5px]', problem ? 'text-amber-800' : 'text-brand-dark')} aria-live="polite">
@@ -337,7 +362,7 @@ function CheckoutBody({ total, itemsLabel, busy, error, onConfirm, onCancel }: O
       </div>
 
       <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-line px-5 py-3.5 sm:flex-row sm:items-center sm:px-6">
-        <Button variant="ghost" className="h-11 sm:mr-auto" onClick={onCancel} disabled={busy} data-native-enter="1">
+        <Button variant="ghost" className="h-11 sm:mr-auto max-sm:h-10" onClick={onCancel} disabled={busy} data-native-enter="1">
           Volver al ticket
         </Button>
         <button
@@ -363,7 +388,7 @@ function QuickButton({ selected, onClick, children }: { selected: boolean; onCli
       aria-pressed={selected}
       className={cn(
         'tnum h-11 min-w-[72px] rounded-lg border px-3.5 text-[15px] font-semibold transition-colors duration-150',
-        selected ? 'border-brand bg-brand-soft text-brand-dark ring-1 ring-brand' : 'border-line bg-surface text-ink hover:border-slate-300 hover:bg-slate-50',
+        selected ? 'border-brand bg-brand-soft text-brand-dark ring-1 ring-brand' : 'border-line bg-surface text-ink hover:border-slate-300 hover:bg-slate-50 active:bg-slate-100',
       )}
     >
       {children}
@@ -390,7 +415,8 @@ function SplitRows({
         const shown = r.auto ? (v?.ok ? format.number(v.value) : '') : r.amount
         return (
           <li key={r.key} className="flex flex-wrap items-center gap-2 rounded-xl border border-line p-2 sm:flex-nowrap">
-            <div role="radiogroup" aria-label={`Medio del pago ${i + 1}`} className="flex gap-1">
+            {/* Celular: los tres medios a lo ancho (con nombre) y el monto abajo; desde 640 px, en una fila. */}
+            <div role="radiogroup" aria-label={`Medio del pago ${i + 1}`} className="grid w-full grid-cols-3 gap-1 sm:flex sm:w-auto">
               {METHODS.map((m) => (
                 <button
                   key={m.value}
@@ -401,12 +427,13 @@ function SplitRows({
                   title={PAYMENT_METHOD_LABELS[m.value]}
                   onClick={() => onUpdate(r.key, { method: m.value })}
                   className={cn(
-                    'flex h-11 items-center gap-1.5 rounded-lg border px-2.5 text-[13px] font-medium transition-colors [&_svg]:size-4.5',
-                    r.method === m.value ? 'border-brand bg-brand-soft text-brand-dark' : 'border-transparent text-muted hover:bg-slate-100',
+                    'flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-[13px] font-medium transition-colors [&_svg]:size-4.5',
+                    'max-sm:h-14 max-sm:flex-col max-sm:gap-0.5 max-sm:px-1 max-sm:text-[12px]',
+                    r.method === m.value ? 'border-brand bg-brand-soft text-brand-dark' : 'border-line text-muted hover:bg-slate-100 active:bg-slate-100 sm:border-transparent',
                   )}
                 >
                   {m.icon}
-                  <span className={cn(r.method === m.value ? 'inline' : 'hidden sm:inline')}>{PAYMENT_METHOD_LABELS[m.value]}</span>
+                  <span className={cn(r.method === m.value ? 'inline' : 'sm:hidden')}>{PAYMENT_METHOD_LABELS[m.value]}</span>
                 </button>
               ))}
             </div>
@@ -417,6 +444,13 @@ function SplitRows({
                 inputMode="decimal"
                 autoComplete="off"
                 value={shown}
+                enterKeyHint="done"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !window.matchMedia('(min-width: 1024px)').matches) {
+                    e.preventDefault()
+                    e.currentTarget.blur()
+                  }
+                }}
                 onFocus={(e) => e.target.select()}
                 onChange={(e) => onUpdate(r.key, { amount: e.target.value, auto: false })}
                 aria-invalid={v !== undefined && !v.ok}
@@ -441,7 +475,7 @@ function SplitRows({
         )
       })}
       <li className="text-[12.5px] text-muted">
-        El último monto se completa solo con lo que falta. <Kbd>Enter</Kbd> confirma.
+        El último monto se completa solo con lo que falta.<span className="max-lg:hidden"> <Kbd>Enter</Kbd> confirma.</span>
       </li>
     </ul>
   )

@@ -58,10 +58,10 @@ export function ChoiceGroup<T extends string>({ label, value, onChange, choices,
               onClick={() => onChange(choice.value)}
               onKeyDown={(e) => onKeyDown(e, choice.value)}
               className={cn(
-                'tnum inline-flex h-9 items-center gap-1.5 rounded-lg border px-3.5 text-[13.5px] font-medium transition-colors duration-150 disabled:opacity-50',
+                'tnum inline-flex h-9 items-center gap-1.5 rounded-lg border px-3.5 text-[13.5px] font-medium transition-colors duration-150 disabled:opacity-50 max-lg:h-11 pointer-coarse:h-11',
                 selected
                   ? 'border-brand bg-brand-soft text-brand-dark ring-1 ring-brand'
-                  : 'border-line bg-surface text-ink hover:border-slate-300 hover:bg-slate-50',
+                  : 'border-line bg-surface text-ink hover:border-slate-300 hover:bg-slate-50 active:bg-slate-100',
               )}
             >
               {choice.label}
@@ -81,7 +81,7 @@ export function ChoiceGroup<T extends string>({ label, value, onChange, choices,
             onKeyDown={(e) => onKeyDown(e, choice.value)}
             className={cn(
               'group relative flex items-start gap-3 rounded-lg border p-3 text-left transition-colors duration-150 disabled:opacity-50',
-              selected ? 'border-brand bg-brand-soft/50 ring-1 ring-brand' : 'border-line bg-surface hover:border-slate-300 hover:bg-slate-50',
+              selected ? 'border-brand bg-brand-soft/50 ring-1 ring-brand' : 'border-line bg-surface hover:border-slate-300 hover:bg-slate-50 active:bg-slate-100',
             )}
           >
             {choice.icon && (

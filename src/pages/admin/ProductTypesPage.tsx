@@ -228,7 +228,7 @@ function OptionCounts({ counts }: { counts: Record<OptionGroup, number> }) {
     <div className="flex flex-wrap gap-1">
       {GROUP_SHORT.map((g) => (
         <Tooltip key={g.group} content={`${g.label}: ${counts[g.group]}`}>
-          <Link to={g.path} className="rounded-md focus-visible:outline-2 focus-visible:outline-brand" aria-label={`${g.label}: ${counts[g.group]}`}>
+          <Link to={g.path} className="inline-flex items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-brand max-lg:min-h-11 max-lg:min-w-11" aria-label={`${g.label}: ${counts[g.group]}`}>
             <Badge tone={counts[g.group] === 0 && g.group === 'profit' ? 'amber' : 'neutral'}>
               {g.short} <span className="tnum font-semibold">{counts[g.group]}</span>
             </Badge>

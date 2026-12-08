@@ -30,7 +30,7 @@ export function LinkButton({
       className={cn(
         'inline-flex shrink-0 items-center justify-center rounded-lg font-medium whitespace-nowrap transition-colors duration-150',
         '[&_svg]:size-4 [&_svg]:shrink-0',
-        size === 'sm' ? 'h-8 gap-1.5 px-3 text-[13px]' : 'h-9 gap-2 px-3.5',
+        size === 'sm' ? 'h-8 gap-1.5 px-3 text-[13px] max-lg:min-h-11' : 'h-9 gap-2 px-3.5 max-lg:min-h-11',
         variants[variant],
         className,
       )}

@@ -104,6 +104,7 @@ function PickerBody({ product, type, inCartKg, onConfirm }: { product: Product; 
             <input
               id={inputId}
               inputMode="numeric"
+              enterKeyHint="done"
               autoComplete="off"
               autoFocus={window.matchMedia('(min-width: 1024px)').matches}
               value={grams}
@@ -130,7 +131,10 @@ function PickerBody({ product, type, inCartKg, onConfirm }: { product: Product; 
               {formatQuantity(typedKg, 'weight')} · <strong className="font-semibold">{format.money(lineSubtotal(price, typedKg, settings.rounding))}</strong>
             </span>
           ) : (
-            <span className="text-muted">Escribí los gramos y apretá Enter.</span>
+            <span className="text-muted">
+              Escribí los gramos y <span className="pointer-coarse:hidden">apretá Enter</span>
+              <span className="pointer-fine:hidden">tocá Agregar</span>.
+            </span>
           )}
         </p>
       </form>

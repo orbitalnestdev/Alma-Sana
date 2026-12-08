@@ -40,7 +40,7 @@ export function usePopover<T extends HTMLElement = HTMLButtonElement>() {
 
 /** Botón redondo de la barra: 44 px en el celular (blanco de toque), 40 px en escritorio. */
 export const iconButtonClass =
-  'relative inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-slate-600 transition-colors duration-150 hover:bg-slate-100 hover:text-brand-dark aria-expanded:bg-brand-soft aria-expanded:text-brand-dark md:size-10 [&_svg]:size-5'
+  'relative inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-slate-600 transition-colors duration-150 hover:bg-slate-100 hover:text-brand-dark active:bg-slate-200/70 aria-expanded:bg-brand-soft aria-expanded:text-brand-dark md:size-10 pointer-coarse:size-11 [&_svg]:size-5'
 
 /** Panel desplegable de la barra: en el celular ocupa el ancho de la pantalla bajo la barra. */
 export const panelClass =

@@ -105,7 +105,7 @@ export function App() {
             </BrowserRouter>
           </DataGate>
         </AuthProvider>
-        <Toaster position="bottom-right" offset={{ bottom: 88, right: 24 }} mobileOffset={{ bottom: 76 }} richColors closeButton toastOptions={{ className: 'font-sans' }} />
+        <Toaster position="bottom-right" offset={{ bottom: 88, right: 24 }} mobileOffset={{ bottom: 'calc(80px + env(safe-area-inset-bottom))' }} richColors closeButton toastOptions={{ className: 'font-sans' }} />
       </ConfirmProvider>
     </TooltipPrimitive.Provider>
   )

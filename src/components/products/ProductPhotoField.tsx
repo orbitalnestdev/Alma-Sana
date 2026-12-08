@@ -69,7 +69,7 @@ export function ProductPhotoField({ name, type, imageId, onChange, onBusyChange 
   return (
     <div
       className={cn(
-        'flex flex-col gap-4 rounded-xl border border-dashed p-3 transition-colors duration-150 sm:flex-row sm:items-center',
+        'flex flex-row items-center gap-3 rounded-xl border border-dashed p-3 transition-colors duration-150 sm:gap-4',
         dragging ? 'border-brand bg-brand-soft/60' : 'border-line',
       )}
       onDragOver={(e) => {
@@ -80,7 +80,7 @@ export function ProductPhotoField({ name, type, imageId, onChange, onBusyChange 
       onDragLeave={() => setDragging(false)}
       onDrop={onDrop}
     >
-      <div className="relative mx-auto size-40 shrink-0 overflow-hidden rounded-lg sm:mx-0 sm:size-32">
+      <div className="relative size-24 shrink-0 overflow-hidden rounded-lg sm:size-32">
         {localPreview ? (
           <img src={localPreview} alt="" className="size-full object-cover" />
         ) : (
@@ -100,7 +100,14 @@ export function ProductPhotoField({ name, type, imageId, onChange, onBusyChange 
             <p className="text-[12.5px] text-muted">Las fotos se cargan cuando la app funciona con el servidor.</p>
           ) : (
             <p className="text-[12.5px] text-muted">
-              {hasPhoto ? 'Se ve en la lista y en el buscador de la calculadora.' : 'Arrastrala acá o subila. En el celular podés sacarla con la cámara.'}
+              {hasPhoto ? (
+                'Se ve en la lista y en el buscador de la calculadora.'
+              ) : (
+                <>
+                  <span className="pointer-coarse:hidden">Arrastrala acá o subila. En el celular podés sacarla con la cámara.</span>
+                  <span className="pointer-fine:hidden">Sacala con la cámara o elegila de la galería.</span>
+                </>
+              )}
             </p>
           )}
         </div>

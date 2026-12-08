@@ -196,7 +196,7 @@ export function HistoryPage() {
           ) : (
             <>
               {/* Escritorio: tabla */}
-              <Table className="hidden border-t border-line md:block">
+              <Table className="hidden border-t border-line lg:block">
                 <thead>
                   <tr>
                     <Th scope="col">Fecha</Th>
@@ -245,7 +245,7 @@ export function HistoryPage() {
               </Table>
 
               {/* Celular: tarjetas */}
-              <ul className="divide-y divide-line border-t border-line md:hidden">
+              <ul className="divide-y divide-line border-t border-line lg:hidden">
                 {visible.map((r) => (
                   <li key={r.id}>
                     <button

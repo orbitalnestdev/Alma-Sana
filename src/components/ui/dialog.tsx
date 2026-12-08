@@ -15,6 +15,16 @@ interface DialogProps {
 
 const sizes = { sm: 'max-w-md', md: 'max-w-lg', lg: 'max-w-2xl' }
 
+/**
+ * En el celular (menos de 640 px) los diálogos son hojas inferiores: ocupan el ancho, quedan al alcance
+ * del pulgar, suben desde abajo (`.anim-dialog` en index.css) y respetan la barra de gestos del teléfono.
+ * Desde 640 px siguen centrados. Se suma a las clases de un diálogo centrado con `fixed top-1/2 left-1/2`.
+ */
+export const sheetClasses =
+  'max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:w-full max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 ' +
+  'max-sm:max-h-[calc(100dvh-max(env(safe-area-inset-top),12px)-12px)] max-sm:rounded-t-2xl max-sm:rounded-b-none max-sm:border-x-0 max-sm:border-b-0 ' +
+  'max-sm:pb-[env(safe-area-inset-bottom)]'
+
 export function Dialog({ open, onOpenChange, title, description, children, footer, size = 'md' }: DialogProps) {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
@@ -25,6 +35,7 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
             'anim-dialog fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 flex-col',
             'rounded-xl border border-line bg-surface shadow-pop focus:outline-none',
             sizes[size],
+            sheetClasses,
           )}
         >
           <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
@@ -42,8 +53,11 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
               </Button>
             </DialogPrimitive.Close>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
-          {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-3">{footer}</div>}
+          {/* Enfocable para poder desplazarlo con el teclado cuando el contenido no tiene controles. */}
+          <div tabIndex={0} className="min-h-0 flex-1 overscroll-contain overflow-y-auto px-5 py-4 focus-visible:-outline-offset-2">
+            {children}
+          </div>
+          {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-3 max-sm:*:flex-1">{footer}</div>}
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
@@ -89,7 +103,11 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
           <DialogPrimitive.Overlay className="anim-overlay fixed inset-0 z-40 bg-slate-900/40" />
           <DialogPrimitive.Content
             role="alertdialog"
-            className="anim-dialog fixed top-1/2 left-1/2 z-50 w-[calc(100vw-32px)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-xl border border-line bg-surface p-5 shadow-pop focus:outline-none"
+            className={cn(
+              'anim-dialog fixed top-1/2 left-1/2 z-50 w-[calc(100vw-32px)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-xl border border-line bg-surface p-5 shadow-pop focus:outline-none',
+              sheetClasses,
+              'max-sm:pb-[calc(1.25rem+env(safe-area-inset-bottom))]',
+            )}
           >
             <div className="flex gap-3">
               <div
@@ -107,7 +125,8 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
                 </DialogPrimitive.Description>
               </div>
             </div>
-            <div className="mt-5 flex justify-end gap-2">
+            {/* En el celular: botones anchos y apilados, la acción arriba (al alcance del pulgar). */}
+            <div className="mt-5 flex justify-end gap-2 max-sm:flex-col-reverse max-sm:*:h-12">
               <Button onClick={() => close(false)}>{state?.cancelLabel ?? 'Cancelar'}</Button>
               <Button variant={tone === 'danger' ? 'danger' : 'primary'} onClick={() => close(true)} autoFocus>
                 {state?.confirmLabel ?? 'Confirmar'}

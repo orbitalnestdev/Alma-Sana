@@ -62,7 +62,7 @@ export function HomePage() {
           <p className="min-w-0 flex-1">
             {toReview === 1 ? 'Hay 1 producto' : `Hay ${toReview} productos`} con el precio para revisar.
           </p>
-          <Link to="/productos" className="inline-flex items-center gap-1 rounded font-medium text-amber-900 underline underline-offset-2 hover:text-amber-950">
+          <Link to="/productos" className="inline-flex items-center gap-1 rounded font-medium text-amber-900 underline underline-offset-2 hover:text-amber-950 max-lg:-my-3 max-lg:min-h-11">
             Ver productos <ArrowRight className="size-3.5" aria-hidden />
           </Link>
         </div>
@@ -76,7 +76,7 @@ export function HomePage() {
           </p>
           <Link
             to="/productos?estado=stock-bajo"
-            className="inline-flex items-center gap-1 rounded font-medium text-amber-900 underline underline-offset-2 hover:text-amber-950"
+            className="inline-flex items-center gap-1 rounded font-medium text-amber-900 underline underline-offset-2 hover:text-amber-950 max-lg:-my-3 max-lg:min-h-11"
           >
             Ver cuáles <ArrowRight className="size-3.5" aria-hidden />
           </Link>
