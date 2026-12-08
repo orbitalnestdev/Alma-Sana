@@ -1,3 +1,4 @@
+import Decimal from 'decimal.js'
 import EmbeddedPostgres from 'embedded-postgres'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -81,6 +82,7 @@ let admin: Awaited<ReturnType<typeof logueado>>
 let te: Product
 let yerba: Product
 let ventaSeq = 0
+let ventaMixtaId = ''
 const venta = (over: Partial<SaleInput> = {}): SaleInput => ({
   id: `vta_test_${++ventaSeq}`,
   items: [],
@@ -148,6 +150,7 @@ describe('Punto de venta', () => {
       cashReceived: '10000',
     })
     const r = await mostrador.req<Sale>('POST', '/pos/ventas', input)
+    ventaMixtaId = input.id
     expect(r.status).toBe(200)
     expect(r.json.total).toBe('11500')
     expect(r.json.items.map((i) => i.subtotal)).toEqual(['3000', '8500'])
@@ -168,6 +171,22 @@ describe('Punto de venta', () => {
     const vista = lista.find((s) => s.id === input.id)!
     expect(vista.cost).toBe('7000')
     expect(vista.profit).toBe('4500')
+  })
+
+  it('consulta una venta por id: costo y ganancia solo para admin; 404 si no se guardó', async () => {
+    // Un id que nunca llegó al servidor.
+    expect((await mostrador.req('GET', '/pos/ventas/vta_que_no_llego')).status).toBe(404)
+    // La venta mixta del paso anterior.
+    const m = await mostrador.req<Sale>('GET', `/pos/ventas/${ventaMixtaId}`)
+    expect(m.status).toBe(200)
+    expect(m.json.total).toBe('11500')
+    expect(m.json.profit).toBeUndefined()
+    expect(m.json.cost).toBeUndefined()
+    expect(m.json.items[0]!.cost).toBeUndefined()
+    const a = await admin.req<Sale>('GET', `/pos/ventas/${ventaMixtaId}`)
+    expect(a.json.cost).toBe('7000')
+    expect(a.json.profit).toBe('4500')
+    expect((await cliente().req('GET', `/pos/ventas/${ventaMixtaId}`)).status).toBe(401)
   })
 
   it('rechaza pagos que no suman el total y cantidades fraccionadas en paquetes', async () => {
@@ -205,6 +224,17 @@ describe('Punto de venta', () => {
     expect(movs.at(-1)).toMatchObject({ kind: 'in', quantity: '10', reason: 'Stock inicial' })
   })
 
+  it('dejar de controlar el stock queda en el historial', async () => {
+    const id = 'prd_untrack'
+    const now = new Date().toISOString()
+    const p = { ...te, id, name: 'Sahumerio prueba', stock: '4', createdAt: now, updatedAt: now }
+    expect((await admin.req('PUT', `/c/products/${id}`, p)).status).toBe(200)
+    expect((await admin.req('POST', `/pos/stock/${id}`, { kind: 'untrack', quantity: null, reason: 'Ya no se cuenta' })).status).toBe(200)
+    const movs = (await admin.req('GET', `/pos/stock/${id}`)).json
+    expect(movs[0]).toMatchObject({ kind: 'untrack', stockAfter: '4', reason: 'Ya no se cuenta' })
+    expect((await admin.req<Product[]>('GET', '/c/products')).json.find((x) => x.id === id)!.stock).toBeNull()
+  })
+
   it('anular una venta pide admin, devuelve el stock y deja de contar', async () => {
     const r = await mostrador.req<Sale>('POST', '/pos/ventas', venta({ items: [{ productId: te.id, quantity: '3' }], payments: [{ method: 'cash', amount: '4500' }] }))
     expect((await mostrador.req('POST', `/pos/ventas/${r.json.id}/anular`, { reason: 'Error' })).status).toBe(403)
@@ -213,6 +243,24 @@ describe('Punto de venta', () => {
     const p = (await mostrador.req<Product[]>('GET', '/c/products')).json.find((x) => x.id === te.id)!
     expect(p.stock).toBe('18')
     expect((await admin.req('POST', `/pos/ventas/${r.json.id}/anular`, { reason: 'x' })).status).toBe(409)
+  })
+
+  it('anular un movimiento de efectivo pide admin y motivo, y deja de sumar', async () => {
+    const r = await mostrador.req<CashSession>('POST', '/pos/caja/movimiento', { kind: 'in', amount: '2000', reason: 'Cambio del banco' })
+    const mov = r.json.movements.find((m) => m.reason === 'Cambio del banco')!
+    expect(mov.voidedAt).toBeNull()
+    const esperadoAntes = new Decimal(r.json.summary.expectedCash)
+    expect((await mostrador.req('POST', `/pos/caja/movimiento/${mov.id}/anular`, { reason: 'Error' })).status).toBe(403)
+    expect((await admin.req('POST', `/pos/caja/movimiento/${mov.id}/anular`, { reason: '  ' })).status).toBe(400)
+    const a = await admin.req<CashSession>('POST', `/pos/caja/movimiento/${mov.id}/anular`, { reason: 'Se cargó dos veces' })
+    expect(a.status).toBe(200)
+    const anulado = a.json.movements.find((m) => m.id === mov.id)!
+    expect(anulado.voidReason).toBe('Se cargó dos veces')
+    expect(anulado.voidedAt).not.toBeNull()
+    expect(a.json.summary.expectedCash).toBe(esperadoAntes.minus(2000).toFixed())
+    expect(a.json.summary.movementsIn).toBe('0')
+    expect((await admin.req('POST', `/pos/caja/movimiento/${mov.id}/anular`, { reason: 'x' })).status).toBe(409)
+    expect((await admin.req('POST', '/pos/caja/movimiento/mov_no_existe/anular', { reason: 'x' })).status).toBe(404)
   })
 
   it('movimientos de caja y cierre con arqueo', async () => {
@@ -229,6 +277,9 @@ describe('Punto de venta', () => {
     expect(cerrada.status).toBe('closed')
     expect(cerrada.difference).toBe('-100')
     expect((await mostrador.req('GET', '/pos/caja')).json).toBeNull()
+    // Con la caja cerrada, sus movimientos ya no se anulan.
+    const egreso = cerrada.movements.find((m) => m.reason === 'Pago a proveedor')!
+    expect((await admin.req('POST', `/pos/caja/movimiento/${egreso.id}/anular`, { reason: 'Tarde' })).status).toBe(409)
   })
 
   it('estadísticas del día solo para admin, sin ventas anuladas', async () => {

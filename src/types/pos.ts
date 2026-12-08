@@ -85,6 +85,9 @@ export interface CashMovement {
   kind: CashMovementKind
   amount: DecimalString
   reason: string
+  /** Anulado por administración: queda en la lista, tachado, y no suma al efectivo esperado. */
+  voidedAt: string | null
+  voidReason: string | null
 }
 
 /** Totales de una caja (abierta o cerrada). */
@@ -122,7 +125,7 @@ export interface StockMovement {
   id: ID
   productId: ID | null
   createdAt: string
-  kind: 'sale' | 'void' | 'in' | 'adjust'
+  kind: 'sale' | 'void' | 'in' | 'adjust' | 'untrack'
   /** Variación (+ entra, − sale). */
   quantity: DecimalString
   /** Stock que quedó después del movimiento. */

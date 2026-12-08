@@ -58,7 +58,7 @@ function ClosedFooter({ session, onDone }: { session: CashSession; onDone: () =>
   const { settings } = useAppData()
   return (
     <>
-      <Button onClick={() => printHtml(`Cierre de caja N.º ${session.number}`, cashReportHtml(session, settings.businessName, format.money))}>
+      <Button onClick={() => printHtml(`Cierre de caja N.º ${session.number}`, cashReportHtml(session, settings.businessName, format.money, settings.receipt?.address))}>
         <Printer aria-hidden /> Imprimir cierre
       </Button>
       <Button variant="primary" onClick={onDone} autoFocus>
@@ -153,12 +153,14 @@ function CountForm({ session, onCancel, onClosed }: { session: CashSession; onCa
       </div>
 
       <Field label="Nota" optional htmlFor={noteId} hint={info && info.tone !== 'ok' ? 'Si hay diferencia, anotá lo que sepas (por ejemplo, un vuelto mal dado).' : undefined}>
-        <Input id={noteId} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+        <Input id={noteId} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} enterKeyHint="done" className="max-sm:min-h-11 max-sm:text-[16px]" />
       </Field>
 
       <div className="flex flex-col-reverse gap-2 border-t border-line pt-3 sm:flex-row sm:justify-end">
-        <Button onClick={onCancel}>Cancelar</Button>
-        <Button type="submit" variant="primary" disabled={busy}>
+        <Button onClick={onCancel} className="max-sm:min-h-11">
+          Cancelar
+        </Button>
+        <Button type="submit" variant="primary" disabled={busy} className="max-sm:min-h-11">
           {busy ? 'Cerrando…' : 'Confirmar cierre'}
         </Button>
       </div>

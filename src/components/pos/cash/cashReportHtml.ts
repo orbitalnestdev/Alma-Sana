@@ -22,12 +22,14 @@ export const diferenciaClase = {
 } as const
 
 /** HTML independiente para imprimir el cierre (A4 o ticketera). */
-export function cashReportHtml(session: CashSession, businessName: string, money: Money): string {
+/** `address` (opcional) va debajo del título: la dirección del comercio de Configuración → Datos del comprobante. */
+export function cashReportHtml(session: CashSession, businessName: string, money: Money, address = ''): string {
   const s = session.summary
   const dif = diferenciaInfo(session.difference, money)
   const row = (label: string, value: string, cls = '') => `<tr class="${cls}"><td>${escapeHtml(label)}</td><td class="num">${escapeHtml(value)}</td></tr>`
   return `<h1>${escapeHtml(businessName)} · Cierre de caja N.º ${session.number}</h1>
-<p class="muted">Apertura ${escapeHtml(fechaHoraAR(session.openedAt))}${session.closedAt ? ` · Cierre ${escapeHtml(fechaHoraAR(session.closedAt))}` : ''}</p>
+${address.trim() ? `<p class="muted">${escapeHtml(address.trim())}</p>
+` : ''}<p class="muted">Apertura ${escapeHtml(fechaHoraAR(session.openedAt))}${session.closedAt ? ` · Cierre ${escapeHtml(fechaHoraAR(session.closedAt))}` : ''}</p>
 <p class="price">${escapeHtml(money(s.total))}</p>
 <p class="muted">${s.salesCount} ventas${s.voidedCount ? ` · ${s.voidedCount} anuladas` : ''}</p>
 <table><thead><tr><th>Medio de pago</th><th class="num">Cobrado</th></tr></thead><tbody>
@@ -44,6 +46,6 @@ ${session.countedCash !== null ? row('Efectivo contado', money(session.countedCa
 ${row('Diferencia', dif.label)}
 ${s.profit !== undefined ? row('Ganancia', conSigno(money, s.profit)) : ''}
 </tbody></table>
-${session.movements.length ? `<table><thead><tr><th>Movimiento</th><th class="num">Importe</th></tr></thead><tbody>${session.movements.map((m) => row(`${fechaHoraAR(m.createdAt)} · ${m.reason}`, `${m.kind === 'in' ? '+' : '−'} ${money(m.amount)}`)).join('')}</tbody></table>` : ''}
+${session.movements.length ? `<table><thead><tr><th>Movimiento</th><th class="num">Importe</th></tr></thead><tbody>${session.movements.map((m) => row(`${fechaHoraAR(m.createdAt)} · ${m.reason}${m.voidedAt ? ` (ANULADO${m.voidReason ? `: ${m.voidReason}` : ''}, no suma)` : ''}`, `${m.kind === 'in' ? '+' : '−'} ${money(m.amount)}`)).join('')}</tbody></table>` : ''}
 ${session.note ? `<div class="box"><strong>Nota:</strong> ${escapeHtml(session.note)}</div>` : ''}`
 }

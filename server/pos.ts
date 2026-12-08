@@ -153,8 +153,9 @@ function resumir(openingCash: string, sales: Sale[], movimientos: CashMovement[]
   const byMethod = Object.fromEntries(METHODS.map((m) => [m, new D(0)])) as Record<PaymentMethod, Decimal>
   for (const s of completas) for (const p of s.payments) byMethod[p.method] = byMethod[p.method].plus(p.amount)
   const total = completas.reduce((a, s) => a.plus(s.total), new D(0))
-  const entra = movimientos.filter((m) => m.kind === 'in').reduce((a, m) => a.plus(m.amount), new D(0))
-  const sale = movimientos.filter((m) => m.kind === 'out').reduce((a, m) => a.plus(m.amount), new D(0))
+  const vigentes = movimientos.filter((m) => m.voidedAt === null)
+  const entra = vigentes.filter((m) => m.kind === 'in').reduce((a, m) => a.plus(m.amount), new D(0))
+  const sale = vigentes.filter((m) => m.kind === 'out').reduce((a, m) => a.plus(m.amount), new D(0))
   const summary: CashSummary = {
     salesCount: completas.length,
     voidedCount: sales.length - completas.length,
@@ -191,6 +192,8 @@ async function leerCaja(db: Executor, id: string, admin: boolean): Promise<CashS
     kind: m.kind,
     amount: normDecimal(m.amount),
     reason: m.reason,
+    voidedAt: m.voidedAt?.toISOString() ?? null,
+    voidReason: m.voidReason,
   }))
   const summary = resumir(normDecimal(c.openingCash), sales, movements, costos)
   return {
@@ -438,7 +441,19 @@ async function moverStock(tx: Tx, productId: string, raw: unknown) {
   const [p] = await tx.select({ stock: productos.stock, name: productos.name }).from(productos).where(eq(productos.id, productId)).for('update')
   if (!p) throw new PosError('El producto no existe.', 404)
   if (input.kind === 'untrack') {
+    if (p.stock === null) return
     await tx.update(productos).set({ stock: null, stockMin: null }).where(eq(productos.id, productId))
+    // Queda en el historial: cuánto había cuando se dejó de controlar.
+    await tx.insert(movimientosStock).values({
+      id: newId('stk'),
+      productId,
+      createdAt: new Date(),
+      kind: 'untrack',
+      quantity: '0',
+      stockAfter: p.stock,
+      reason: input.reason,
+      saleId: null,
+    })
     return
   }
   if (input.quantity === null) throw new PosError('Ingresá la cantidad.')
@@ -507,6 +522,23 @@ export function rutasPos(db: Db, requiereAdmin: MiddlewareHandler<Vars>) {
     return c.json(await leerCaja(db, id, esAdmin(c.get('rol'))))
   })
 
+  // Anular un movimiento de efectivo (no el fondo inicial): solo administración y con la caja abierta.
+  // El registro queda, tachado, y deja de sumar al efectivo esperado y al cierre.
+  app.post('/pos/caja/movimiento/:id/anular', requiereAdmin, async (c) => {
+    const movId = c.req.param('id')
+    const { reason } = parse(voidInput, await c.req.json().catch(() => null))
+    const sessionId = await db.transaction(async (tx) => {
+      const [m] = await tx.select().from(movimientosCaja).where(eq(movimientosCaja.id, movId)).for('update')
+      if (!m) throw new PosError('El movimiento no existe.', 404)
+      const [caja] = await tx.select({ closedAt: cajas.closedAt }).from(cajas).where(eq(cajas.id, m.sessionId)).for('update')
+      if (caja?.closedAt) throw new PosError('La caja de ese movimiento ya está cerrada: no se puede anular.', 409)
+      if (m.voidedAt) throw new PosError('El movimiento ya estaba anulado.', 409)
+      await tx.update(movimientosCaja).set({ voidedAt: new Date(), voidReason: reason }).where(eq(movimientosCaja.id, movId))
+      return m.sessionId
+    })
+    return c.json(await leerCaja(db, sessionId, true))
+  })
+
   app.post('/pos/caja/cerrar', async (c) => {
     const input = parse(closeInput, await c.req.json().catch(() => null))
     const id = await db.transaction(async (tx) => {
@@ -549,6 +581,13 @@ export function rutasPos(db: Db, requiereAdmin: MiddlewareHandler<Vars>) {
     const { desde, hasta } = parse(rango, q)
     const { inicio, fin } = limites(desde, hasta)
     return c.json(await leerVentas(db, and(gte(ventas.createdAt, inicio as never), lt(ventas.createdAt, fin as never)), admin))
+  })
+
+  // Una venta por id (la usa Vender para saber si un cobro sin respuesta llegó a guardarse).
+  app.get('/pos/ventas/:id', async (c) => {
+    const [venta] = await leerVentas(db, and(eq(ventas.id, c.req.param('id'))), esAdmin(c.get('rol')))
+    if (!venta) return c.json({ error: 'La venta no existe.' }, 404)
+    return c.json(venta)
   })
 
   app.post('/pos/ventas/:id/anular', requiereAdmin, async (c) => {

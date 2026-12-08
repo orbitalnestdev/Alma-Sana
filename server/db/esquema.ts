@@ -195,6 +195,9 @@ export const movimientosCaja = pgTable(
     kind: text('tipo', { enum: ['in', 'out'] }).notNull(),
     amount: importe('monto').notNull(),
     reason: text('motivo').notNull(),
+    /** Anulación (solo administración, con la caja abierta): el registro queda y deja de sumar. */
+    voidedAt: timestamp('anulado_en', { withTimezone: true, mode: 'date' }),
+    voidReason: text('motivo_anulacion'),
   },
   (t) => [index('movimientos_caja_caja_idx').on(t.sessionId), check('movimientos_caja_monto_positivo', sql`${t.amount} > 0`)],
 )
@@ -267,7 +270,7 @@ export const movimientosStock = pgTable(
     id: text('id').primaryKey(),
     productId: text('producto_id').references(() => productos.id, { onDelete: 'set null' }),
     createdAt: timestamp('creado_en', { withTimezone: true, mode: 'date' }).notNull(),
-    kind: text('tipo', { enum: ['sale', 'void', 'in', 'adjust'] }).notNull(),
+    kind: text('tipo', { enum: ['sale', 'void', 'in', 'adjust', 'untrack'] }).notNull(),
     quantity: importe('cantidad').notNull(),
     stockAfter: importe('stock_resultante').notNull(),
     reason: text('motivo').notNull().default(''),

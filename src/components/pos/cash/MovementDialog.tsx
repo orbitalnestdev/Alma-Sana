@@ -79,18 +79,20 @@ function MovementForm({ kind, onClose, onSaved }: { kind: CashMovementKind; onCl
         </div>
       </Field>
       <Field label="Motivo" htmlFor={reasonId} error={errors.reason}>
-        <Input id={reasonId} maxLength={200} value={reason} aria-invalid={errors.reason ? true : undefined} onChange={(e) => setReason(e.target.value)} placeholder={SUGERENCIAS[kind][0]} />
+        <Input id={reasonId} maxLength={200} value={reason} aria-invalid={errors.reason ? true : undefined} onChange={(e) => setReason(e.target.value)} placeholder={SUGERENCIAS[kind][0]} enterKeyHint="done" className="max-sm:min-h-11 max-sm:text-[16px]" />
       </Field>
       <div className="-mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Motivos frecuentes">
         {SUGERENCIAS[kind].map((s) => (
-          <Button key={s} size="sm" variant="ghost" className="h-7 bg-slate-100 px-2.5 text-[12.5px]" onClick={() => setReason(s)}>
+          <Button key={s} size="sm" variant="ghost" className="h-7 bg-slate-100 px-2.5 text-[12.5px] max-sm:min-h-11" onClick={() => setReason(s)}>
             {s}
           </Button>
         ))}
       </div>
       <div className="flex justify-end gap-2 border-t border-line pt-3">
-        <Button onClick={onClose}>Cancelar</Button>
-        <Button type="submit" variant="primary" disabled={busy}>
+        <Button onClick={onClose} className="max-sm:min-h-11">
+          Cancelar
+        </Button>
+        <Button type="submit" variant="primary" disabled={busy} className="max-sm:min-h-11">
           {busy ? 'Guardando…' : kind === 'in' ? 'Registrar ingreso' : 'Registrar retiro'}
         </Button>
       </div>

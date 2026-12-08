@@ -15,6 +15,13 @@
       "when": 1796748266506,
       "tag": "0001_punto_de_venta",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796752169474,
+      "tag": "0002_anular_movimientos",
+      "breakpoints": true
     }
   ]
 }

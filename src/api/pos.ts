@@ -6,11 +6,15 @@ export const pos = {
   caja: () => api<CashSession | null>('GET', '/pos/caja'),
   abrirCaja: (openingCash: string) => api<CashSession>('POST', '/pos/caja/abrir', { openingCash }),
   movimiento: (kind: CashMovementKind, amount: string, reason: string) => api<CashSession>('POST', '/pos/caja/movimiento', { kind, amount, reason }),
+  /** Anula un movimiento de efectivo de la caja abierta (administración). Devuelve la caja actualizada. */
+  anularMovimiento: (id: string, reason: string) => api<CashSession>('POST', `/pos/caja/movimiento/${encodeURIComponent(id)}/anular`, { reason }),
   cerrarCaja: (countedCash: string, note: string) => api<CashSession>('POST', '/pos/caja/cerrar', { countedCash, note }),
   /** Cierres anteriores (administración). Fechas AAAA-MM-DD, inclusivas, hora de Argentina. */
   cajas: (desde: string, hasta: string) => api<CashSession[]>('GET', `/pos/cajas?desde=${desde}&hasta=${hasta}`),
 
   vender: (input: SaleInput) => api<Sale>('POST', '/pos/ventas', input),
+  /** Una venta por id. Si nunca se guardó, falla con ServiceError 'NOT_FOUND'. */
+  venta: (id: string) => api<Sale>('GET', `/pos/ventas/${encodeURIComponent(id)}`),
   ventas: (desde: string, hasta: string) => api<Sale[]>('GET', `/pos/ventas?desde=${desde}&hasta=${hasta}`),
   ventasDeCaja: (cajaId: string) => api<Sale[]>('GET', `/pos/ventas?cajaId=${encodeURIComponent(cajaId)}`),
   anular: (id: string, reason: string) => api<Sale>('POST', `/pos/ventas/${encodeURIComponent(id)}/anular`, { reason }),

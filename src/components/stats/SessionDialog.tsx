@@ -25,7 +25,7 @@ export function SessionDialog({ session, onClose, onChanged }: { session: CashSe
       footer={
         session && (
           <>
-            <Button onClick={() => printHtml(`Cierre de caja N.º ${session.number}`, cashReportHtml(session, settings.businessName, format.money))}>
+            <Button onClick={() => printHtml(`Cierre de caja N.º ${session.number}`, cashReportHtml(session, settings.businessName, format.money, settings.receipt?.address))}>
               <Printer aria-hidden /> Imprimir cierre
             </Button>
             <Button variant="primary" onClick={onClose}>
