@@ -1,6 +1,6 @@
 import type { CalculationRecord, Settings } from '../../src/types'
 import { sql } from 'drizzle-orm'
-import { boolean, check, index, integer, jsonb, numeric, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core'
+import { boolean, check, customType, index, integer, jsonb, numeric, pgTable, serial, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core'
 
 /**
  * Esquema de la base. Tablas y columnas en castellano; las claves de TypeScript usan
@@ -92,6 +92,10 @@ export const productos = pgTable(
     profitOptionId: text('opcion_ganancia_id').references(() => opcionesComerciales.id, { onDelete: 'restrict' }),
     finalPrice: importe('precio_final'),
     priceUpdatedAt: timestamp('precio_actualizado_en', { withTimezone: true, mode: 'date' }),
+    imageId: text('imagen_id'),
+    /** kg o unidades; null = no controla stock. Puede quedar negativo. */
+    stock: importe('stock'),
+    stockMin: importe('stock_minimo'),
     active: boolean('activo').notNull().default(true),
     ...fechas,
   },
@@ -144,4 +148,130 @@ export const sesiones = pgTable(
     lastUsedAt: timestamp('ultimo_uso', { withTimezone: true, mode: 'date' }).notNull(),
   },
   (t) => [index('sesiones_expira_idx').on(t.expiresAt)],
+)
+
+// ───────────── Imágenes ─────────────
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => 'bytea' })
+
+/** Fotos de productos ya procesadas (webp). Cada subida tiene un id nuevo: se sirven con caché inmutable. */
+export const imagenes = pgTable('imagenes', {
+  id: text('id').primaryKey(),
+  thumb: bytea('miniatura').notNull(),
+  full: bytea('grande').notNull(),
+  createdAt: timestamp('creado_en', { withTimezone: true, mode: 'date' }).notNull(),
+})
+
+// ───────────── Punto de venta ─────────────
+
+export const cajas = pgTable(
+  'cajas',
+  {
+    id: text('id').primaryKey(),
+    number: serial('numero').notNull(),
+    openedAt: timestamp('abierta_en', { withTimezone: true, mode: 'date' }).notNull(),
+    openingCash: importe('fondo_inicial').notNull(),
+    closedAt: timestamp('cerrada_en', { withTimezone: true, mode: 'date' }),
+    countedCash: importe('efectivo_contado'),
+    expectedCash: importe('efectivo_esperado'),
+    note: text('nota').notNull().default(''),
+  },
+  (t) => [
+    // Una sola caja abierta a la vez.
+    uniqueIndex('cajas_una_abierta').on(sql`(true)`).where(sql`${t.closedAt} is null`),
+    index('cajas_abierta_idx').on(t.openedAt),
+    check('cajas_fondo_no_negativo', sql`${t.openingCash} >= 0`),
+  ],
+)
+
+export const movimientosCaja = pgTable(
+  'movimientos_caja',
+  {
+    id: text('id').primaryKey(),
+    sessionId: text('caja_id')
+      .notNull()
+      .references(() => cajas.id, { onDelete: 'restrict' }),
+    createdAt: timestamp('creado_en', { withTimezone: true, mode: 'date' }).notNull(),
+    kind: text('tipo', { enum: ['in', 'out'] }).notNull(),
+    amount: importe('monto').notNull(),
+    reason: text('motivo').notNull(),
+  },
+  (t) => [index('movimientos_caja_caja_idx').on(t.sessionId), check('movimientos_caja_monto_positivo', sql`${t.amount} > 0`)],
+)
+
+export const ventas = pgTable(
+  'ventas',
+  {
+    id: text('id').primaryKey(),
+    number: serial('numero').notNull(),
+    createdAt: timestamp('creado_en', { withTimezone: true, mode: 'date' }).notNull(),
+    sessionId: text('caja_id')
+      .notNull()
+      .references(() => cajas.id, { onDelete: 'restrict' }),
+    status: text('estado', { enum: ['completed', 'voided'] }).notNull(),
+    subtotal: importe('subtotal').notNull(),
+    discount: importe('descuento').notNull(),
+    total: importe('total').notNull(),
+    cost: importe('costo').notNull(),
+    profit: importe('ganancia').notNull(),
+    cashReceived: importe('efectivo_recibido'),
+    change: importe('vuelto'),
+    note: text('nota').notNull().default(''),
+    voidedAt: timestamp('anulada_en', { withTimezone: true, mode: 'date' }),
+    voidReason: text('motivo_anulacion'),
+  },
+  (t) => [
+    index('ventas_creado_idx').on(t.createdAt),
+    index('ventas_caja_idx').on(t.sessionId),
+    check('ventas_total_no_negativo', sql`${t.total} >= 0`),
+  ],
+)
+
+export const ventaItems = pgTable(
+  'venta_items',
+  {
+    id: serial('id').primaryKey(),
+    saleId: text('venta_id')
+      .notNull()
+      .references(() => ventas.id, { onDelete: 'cascade' }),
+    position: integer('posicion').notNull(),
+    // Si el producto se borra, la venta conserva el nombre y los importes.
+    productId: text('producto_id').references(() => productos.id, { onDelete: 'set null' }),
+    name: text('nombre').notNull(),
+    mode: text('modalidad', { enum: ['weight', 'unit'] }).notNull(),
+    quantity: importe('cantidad').notNull(),
+    unitPrice: importe('precio_unitario').notNull(),
+    subtotal: importe('subtotal').notNull(),
+    unitCost: importe('costo_unitario').notNull(),
+    cost: importe('costo').notNull(),
+  },
+  (t) => [index('venta_items_venta_idx').on(t.saleId), index('venta_items_producto_idx').on(t.productId), check('venta_items_cantidad_positiva', sql`${t.quantity} > 0`)],
+)
+
+export const ventaPagos = pgTable(
+  'venta_pagos',
+  {
+    id: serial('id').primaryKey(),
+    saleId: text('venta_id')
+      .notNull()
+      .references(() => ventas.id, { onDelete: 'cascade' }),
+    method: text('medio', { enum: ['cash', 'transfer', 'card'] }).notNull(),
+    amount: importe('monto').notNull(),
+  },
+  (t) => [index('venta_pagos_venta_idx').on(t.saleId), check('venta_pagos_monto_positivo', sql`${t.amount} > 0`)],
+)
+
+export const movimientosStock = pgTable(
+  'movimientos_stock',
+  {
+    id: text('id').primaryKey(),
+    productId: text('producto_id').references(() => productos.id, { onDelete: 'set null' }),
+    createdAt: timestamp('creado_en', { withTimezone: true, mode: 'date' }).notNull(),
+    kind: text('tipo', { enum: ['sale', 'void', 'in', 'adjust'] }).notNull(),
+    quantity: importe('cantidad').notNull(),
+    stockAfter: importe('stock_resultante').notNull(),
+    reason: text('motivo').notNull().default(''),
+    saleId: text('venta_id').references(() => ventas.id, { onDelete: 'set null' }),
+  },
+  (t) => [index('movimientos_stock_producto_idx').on(t.productId, t.createdAt), index('movimientos_stock_venta_idx').on(t.saleId)],
 )

@@ -5,6 +5,7 @@ import { z } from 'zod'
 const decimalString = z.string().regex(/^\d+(\.\d+)?$/, 'Número decimal inválido')
 const isoDate = z.string().min(1)
 const id = z.string().min(1)
+const signedDecimal = z.string().regex(/^-?\d+(\.\d+)?$/, 'Número decimal inválido')
 
 export const productTypeSchema = z.object({
   id,
@@ -70,6 +71,10 @@ export const productSchema = z.object({
   profitOptionId: id.nullable(),
   finalPrice: decimalString.nullable(),
   priceUpdatedAt: isoDate.nullable(),
+  // Campos agregados con el punto de venta: opcionales al leer copias viejas.
+  imageId: id.nullable().default(null),
+  stock: signedDecimal.nullable().default(null),
+  stockMin: decimalString.nullable().default(null),
   active: z.boolean(),
   createdAt: isoDate,
   updatedAt: isoDate,

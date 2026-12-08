@@ -9,6 +9,7 @@ import { z } from 'zod'
 import { crearAcceso, type Vars } from './acceso'
 import type { Db } from './db/cliente'
 import { mensajeDeBase, rutasDatos } from './datos'
+import { PosError, rutasPos } from './pos'
 
 export interface OpcionesApp {
   db: Db
@@ -110,9 +111,11 @@ export function crearApp({ db, cookieSegura, staticDir }: OpcionesApp) {
   })
 
   api.route('/', rutasDatos(db, acceso.requiereAdmin))
+  api.route('/', rutasPos(db, acceso.requiereAdmin))
 
   api.notFound((c) => c.json({ error: 'No existe.' }, 404))
   api.onError((err, c) => {
+    if (err instanceof PosError) return c.json({ error: err.message }, err.status)
     const conocido = mensajeDeBase(err)
     if (conocido) return c.json({ error: conocido.error }, conocido.status)
     console.error(`[api] ${c.req.method} ${c.req.path} falló:`, err instanceof Error ? (err.stack ?? err.message) : err)

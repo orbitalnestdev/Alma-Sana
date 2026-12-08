@@ -16,7 +16,7 @@ export function normDecimal(v: string): string {
   const t = v.replace(/0+$/, '').replace(/\.$/, '')
   return t === '' ? '0' : t
 }
-const normOrNull = (v: string | null) => (v === null ? null : normDecimal(v))
+export const normOrNull = (v: string | null) => (v === null ? null : normDecimal(v))
 
 type Row<T extends { $inferSelect: unknown }> = T['$inferSelect']
 type Insert<T extends { $inferInsert: unknown }> = T['$inferInsert']
@@ -47,6 +47,8 @@ export const productMap = {
     cost: normDecimal(r.cost),
     finalPrice: normOrNull(r.finalPrice),
     priceUpdatedAt: isoOrNull(r.priceUpdatedAt),
+    stock: normOrNull(r.stock),
+    stockMin: normOrNull(r.stockMin),
     createdAt: iso(r.createdAt),
     updatedAt: iso(r.updatedAt),
   }),

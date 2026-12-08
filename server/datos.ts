@@ -81,6 +81,9 @@ async function guardar(db: Executor, nombre: Nombre, entidad: { id: string }) {
   const fila = c.to(entidad)
   const { id: _id, ...resto } = fila
   void _id
+  // El stock de un producto solo lo cambian ventas, anulaciones y movimientos de stock:
+  // guardar el producto desde otra pantalla (con datos viejos) no lo pisa.
+  if (nombre === 'products') delete resto.stock
   await db.insert(c.tabla).values(fila).onConflictDoUpdate({ target: c.tabla.id, set: resto })
 }
 

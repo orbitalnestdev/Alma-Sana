@@ -18,6 +18,12 @@ export interface ProductInput {
   discountOptionId: ID | null
   freightOptionId: ID | null
   profitOptionId: ID | null
+  /** Foto. undefined = no cambiar. */
+  imageId?: ID | null
+  /** Stock inicial (solo al crear; después se cambia con movimientos de stock). Vacío = no controla stock. */
+  stock?: string | null
+  /** Stock mínimo para el aviso. Vacío = sin aviso. undefined = no cambiar. */
+  stockMin?: string | null
   active: boolean
 }
 
@@ -62,6 +68,16 @@ export function createProductService(repos: Repositories, store: AppStore) {
       if (!supplier.active && existing?.supplierId !== supplierId) throw new ServiceError(`El proveedor "${supplier.name}" está desactivado.`)
     }
 
+    const quantity = (raw: string | null | undefined, label: string): string | null => {
+      if (raw === null || raw === undefined || raw.trim() === '') return null
+      const r = parseMoneyInput(raw)
+      if (!r.ok) throw new ServiceError(`${label}: ${r.error}`)
+      return r.value
+    }
+    const stock = existing ? existing.stock : quantity(input.stock, 'Stock inicial')
+    const stockMin = input.stockMin === undefined ? (existing?.stockMin ?? null) : quantity(input.stockMin, 'Stock mínimo')
+    const imageId = input.imageId === undefined ? (existing?.imageId ?? null) : input.imageId
+
     const now = nowIso()
     const draft: Product = {
       id: existing?.id ?? newId('prd'),
@@ -78,6 +94,9 @@ export function createProductService(repos: Repositories, store: AppStore) {
       profitOptionId: input.profitOptionId,
       finalPrice: null,
       priceUpdatedAt: null,
+      imageId,
+      stock,
+      stockMin,
       active: input.active,
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
@@ -148,7 +167,8 @@ export function createProductService(repos: Repositories, store: AppStore) {
     return { updated, needsReview }
   }
 
-  return { save, duplicate, setActive, remove, updatePrice, updateAllPrices }
+  /** Vuelve a traer los productos del servidor (después de una venta cambia el stock). */
+  return { save, duplicate, setActive, remove, updatePrice, updateAllPrices, reload: refresh }
 }
 
 export type ProductService = ReturnType<typeof createProductService>

@@ -104,6 +104,15 @@ export interface Product {
   /** Precio de venta guardado. Solo cambia cuando se actualiza explícitamente. */
   finalPrice: DecimalString | null
   priceUpdatedAt: string | null
+  /** Foto del producto (id de la imagen en el servidor) o null. */
+  imageId: ID | null
+  /**
+   * Stock actual: kg para tipos por peso, unidades para tipos por unidad. null = no controla stock.
+   * Puede quedar negativo (se vendió más de lo cargado). Solo lo cambian ventas y movimientos de stock.
+   */
+  stock: DecimalString | null
+  /** Aviso de stock bajo cuando stock <= stockMin. */
+  stockMin: DecimalString | null
   active: boolean
   createdAt: string
   updatedAt: string
