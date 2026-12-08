@@ -12,7 +12,10 @@ Fuente de la marca: diseños "AlmaSana" y "logo" en Canva (cuenta de Eliana). Co
 | Lavanda (logo) | `#7978C2` | Íconos, bordes de selección, foco. **Nunca** fondo de texto blanco (3,98:1, no pasa AA) |
 | Dorado manteca | `#F3DE9A` | Precio principal sobre lavanda noche, detalles de marca |
 | Crema | `#FFF3C2` | Textos secundarios sobre lavanda noche |
-| Lavanda noche | `#2E2D5C` | Tarjeta de precio, pantalla de PIN |
+| Lavanda noche | `#2E2D5C` | Menú lateral, tarjeta de precio, barra del ticket en celular, pantalla de PIN |
+| Noche alto | `#3A3970` | Hover e ítem activo sobre noche |
+| Lavanda claro | `#C9C8EA` | Texto sobre noche (7,6:1) |
+| Lavanda medio | `#A3A2D6` | Etiquetas chicas sobre noche (5,3:1) |
 
 ## Roles (tokens de Tailwind en `src/index.css`)
 | Token | Valor | Uso |
@@ -30,6 +33,12 @@ Fuente de la marca: diseños "AlmaSana" y "logo" en Canva (cuenta de Eliana). Co
 
 Los grises `slate-*` de Tailwind están redefinidos con tinte lavanda: se pueden usar libremente.
 Nada de verdes (`green-*`) ni azules fríos (`sky-*`) nuevos: los avisos usan `amber-*` y los errores `red-*`.
+
+## Panel
+- Menú lateral en `noche`: ítems en `lavanda-claro`, el activo en `dorado` sobre `noche-alto` con una barra dorada a la izquierda.
+- Secciones del menú: **Mostrador** (Vender, Caja, Calculadora), **Gestión** e **Administración** (con candado sin PIN de admin).
+- La acción principal de la barra superior es **Vender**.
+- Pie: "Desarrollado por Kaptativa" (https://kaptativa.com) al final del contenido y en el menú. La pantalla de venta no lleva pie y usa todo el ancho.
 
 ## Logo
 - `public/marca/logo-alma-sana.png` (lavanda, fondo transparente) y `logo-alma-sana-dorado.png` (para fondo noche).
