@@ -86,3 +86,41 @@
 @media print {
   .no-print { display: none !important; }
 }
+
+/* ───────────── Comprobante de venta (src/components/pos/Receipt.tsx) ─────────────
+   ReceiptDialog monta una copia del comprobante directo en el <body> (.receipt-print-root).
+   En pantalla no se ve; al imprimir se oculta todo lo demás y queda solo el comprobante:
+   72 mm de ancho útil (ticketera de 80 mm) y centrado si se imprime en A4. */
+.receipt-print-root {
+  display: none;
+}
+@page receipt {
+  margin: 4mm;
+}
+@media print {
+  body:has(> .receipt-print-root) > *:not(.receipt-print-root) {
+    display: none !important;
+  }
+  body:has(> .receipt-print-root) {
+    background: #fff;
+  }
+  .receipt-print-root {
+    display: block !important;
+    page: receipt;
+    width: 72mm;
+    max-width: 100%;
+    margin: 0 auto;
+    color: #000;
+  }
+  .receipt-print-root .receipt {
+    max-width: none;
+    color: #000;
+    font-size: 11.5pt;
+  }
+  .receipt-print-root .receipt .text-muted {
+    color: #333;
+  }
+  .receipt-print-root hr {
+    border-color: #000;
+  }
+}
