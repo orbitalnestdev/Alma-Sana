@@ -18,6 +18,7 @@ const KIND_LABELS: Record<StockMovement['kind'], string> = {
   void: 'Anulación',
   in: 'Ingreso',
   adjust: 'Ajuste',
+  untrack: 'Deja de controlar',
 }
 
 const dateTime = (iso: string) =>

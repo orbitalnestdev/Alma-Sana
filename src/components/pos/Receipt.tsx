@@ -3,6 +3,7 @@ import { CircleCheck, Printer, ShoppingBag, X } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import { Dec, formatNumber } from '@/domain/pricing/money'
 import { useAppData, useFormat } from '@/hooks/useApp'
+import { EMPTY_RECEIPT_INFO } from '@/types'
 import { PAYMENT_METHOD_LABELS, type Sale, type SaleItem } from '@/types/pos'
 import { cn } from '../ui/primitives'
 
@@ -29,11 +30,19 @@ export function ReceiptView({ sale }: { sale: Sale }) {
   const format = useFormat()
   const hasDiscount = new Dec(sale.discount).greaterThan(0)
   const voided = sale.status === 'voided'
+  const info = settings.receipt ?? EMPTY_RECEIPT_INFO
+  const address = info.address.trim()
+  const phone = info.phone.trim()
+  const taxId = info.taxId.trim()
+  const footer = info.footer.trim()
 
   return (
     <article className="receipt tnum mx-auto w-full max-w-[340px] text-[13px] leading-snug text-ink" aria-label={`Comprobante N.º ${sale.number}`}>
       <header className="text-center">
         <p className="text-[16px] font-semibold tracking-tight">{settings.businessName || 'Alma Sana'}</p>
+        {address && <p className="text-[12px]">{address}</p>}
+        {phone && <p className="text-[12px]">Tel. {phone}</p>}
+        {taxId && <p className="text-[12px]">CUIT {taxId}</p>}
         <p className="mt-1 text-[12px]">
           Comprobante interno N.º <strong className="font-semibold">{sale.number}</strong>
         </p>
@@ -105,7 +114,7 @@ export function ReceiptView({ sale }: { sale: Sale }) {
       )}
 
       <Divider />
-      <p className="text-center text-[13px] font-medium">Gracias por tu compra</p>
+      <p className="text-center text-[13px] font-medium whitespace-pre-line">{footer || 'Gracias por tu compra'}</p>
     </article>
   )
 }
@@ -203,7 +212,7 @@ export function ReceiptDialog({ sale, open, onOpenChange, primaryLabel = 'Nueva 
                     onClick={() => onOpenChange(false)}
                     className="flex h-12 flex-[1.4] items-center justify-center gap-2 rounded-xl bg-brand text-[15px] font-semibold text-white shadow-xs transition-colors hover:bg-brand-hover active:bg-brand-dark"
                   >
-                    <ShoppingBag className="size-4.5" aria-hidden /> {primaryLabel}
+                    {justSold && <ShoppingBag className="size-4.5" aria-hidden />} {primaryLabel}
                   </button>
                 </div>
               </>

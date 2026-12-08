@@ -213,7 +213,7 @@ function CheckoutBody({ total, itemsLabel, busy, error, onConfirm, onCancel }: O
             aria-label="Cerrar"
             data-native-enter="1"
             disabled={busy}
-            className="absolute top-3 right-3 flex size-10 items-center justify-center rounded-lg text-lavanda-claro transition-colors hover:bg-noche-alto hover:text-white"
+            className="absolute top-2.5 right-2.5 flex size-11 items-center justify-center rounded-lg text-lavanda-claro transition-colors hover:bg-noche-alto hover:text-white"
           >
             <X className="size-5" aria-hidden />
           </button>
@@ -296,7 +296,7 @@ function CheckoutBody({ total, itemsLabel, busy, error, onConfirm, onCancel }: O
 
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
           {!split ? (
-            <button type="button" onClick={startSplit} data-native-enter="1" className="inline-flex items-center gap-1.5 rounded px-1 py-1.5 text-[13.5px] font-medium text-brand-dark hover:underline">
+            <button type="button" onClick={startSplit} data-native-enter="1" className="inline-flex min-h-11 items-center gap-1.5 rounded px-1 py-1.5 text-[13.5px] font-medium text-brand-dark hover:underline sm:min-h-0">
               <Split className="size-4" aria-hidden /> Dividir pago
             </button>
           ) : (

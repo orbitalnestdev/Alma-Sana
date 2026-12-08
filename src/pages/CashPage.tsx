@@ -11,10 +11,11 @@ import { MovementsList } from '@/components/pos/cash/MovementsList'
 import { OpenCashCard } from '@/components/pos/cash/OpenCashCard'
 import { SaleDetailDialog } from '@/components/pos/cash/SaleDetailDialog'
 import { SalesList } from '@/components/pos/cash/SalesList'
+import { VoidMovementDialog } from '@/components/pos/cash/VoidMovementDialog'
 import { useLiveRefresh } from '@/components/pos/cash/useLiveRefresh'
 import { Button, Card, CardHeader, EmptyState, PageHeader } from '@/components/ui/primitives'
 import { errorMessage } from '@/hooks/useApp'
-import type { CashMovementKind, CashSession, Sale } from '@/types/pos'
+import type { CashMovement, CashMovementKind, CashSession, Sale } from '@/types/pos'
 
 type Load = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; session: CashSession | null }
 
@@ -26,6 +27,7 @@ export function CashPage() {
   const [movement, setMovement] = useState<CashMovementKind | null>(null)
   const [closing, setClosing] = useState(false)
   const [selected, setSelected] = useState<Sale | null>(null)
+  const [voidingMovement, setVoidingMovement] = useState<CashMovement | null>(null)
   const req = useRef(0)
 
   const loadSales = useCallback(async (id: string, n: number) => {
@@ -58,7 +60,7 @@ export function CashPage() {
     void refresh()
   }, [refresh, isAdmin])
   useLiveRefresh(() => {
-    if (!closing && !movement) void refresh()
+    if (!closing && !movement && !voidingMovement) void refresh()
   })
 
   const setSession = (session: CashSession | null) => {
@@ -126,13 +128,13 @@ export function CashPage() {
         }
         actions={
           <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
-            <Button onClick={() => setMovement('in')}>
+            <Button onClick={() => setMovement('in')} className="max-sm:min-h-11">
               <ArrowDownLeft aria-hidden /> Ingreso de efectivo
             </Button>
-            <Button onClick={() => setMovement('out')}>
+            <Button onClick={() => setMovement('out')} className="max-sm:min-h-11">
               <ArrowUpRight aria-hidden /> Retiro o pago
             </Button>
-            <Button variant="primary" className="col-span-2" onClick={() => setClosing(true)}>
+            <Button variant="primary" className="col-span-2 max-sm:min-h-11" onClick={() => setClosing(true)}>
               <Lock aria-hidden /> Cerrar caja
             </Button>
           </div>
@@ -147,7 +149,7 @@ export function CashPage() {
             title="Ventas de la caja"
             description={sales.length > 0 ? 'Tocá una venta para ver el detalle.' : undefined}
             action={
-              <LinkButton to="/vender" variant="ghost" size="sm" className="-my-1 -mr-2">
+              <LinkButton to="/vender" variant="ghost" size="sm" className="-my-1 -mr-2 max-sm:min-h-11">
                 <ShoppingCart aria-hidden /> Vender
               </LinkButton>
             }
@@ -155,13 +157,17 @@ export function CashPage() {
           <SalesList sales={sales} onOpen={setSelected} loading={salesLoading && sales.length === 0} />
         </Card>
         <Card>
-          <CardHeader title="Movimientos de efectivo" description="Ingresos, retiros y pagos con su motivo." />
-          <MovementsList session={session} />
+          <CardHeader
+            title="Movimientos de efectivo"
+            description={isAdmin ? 'Ingresos, retiros y pagos con su motivo. Si uno está mal, anulalo y cargalo de nuevo.' : 'Ingresos, retiros y pagos con su motivo.'}
+          />
+          <MovementsList session={session} onVoid={isAdmin ? setVoidingMovement : undefined} />
         </Card>
       </div>
 
       <MovementDialog kind={movement} onClose={() => setMovement(null)} onSaved={setSession} />
       <CloseCashDialog session={session} open={closing} onClose={() => setClosing(false)} onClosed={() => setSession(null)} />
+      <VoidMovementDialog movement={voidingMovement} onClose={() => setVoidingMovement(null)} onVoided={setSession} />
       <SaleDetailDialog sale={selected} onClose={() => setSelected(null)} onVoided={() => void refresh()} />
     </div>
   )

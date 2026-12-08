@@ -402,7 +402,7 @@ export function ProductFormDialog({ open, onOpenChange, product, defaultSupplier
           <div className="flex items-center justify-between gap-4 rounded-lg border border-line px-4 py-3">
             <div>
               <p className="text-[13.5px] font-medium">Producto activo</p>
-              <p className="text-[12.5px] text-muted">Los inactivos no aparecen en el buscador de la calculadora.</p>
+              <p className="text-[12.5px] text-muted">Los inactivos no aparecen en Vender ni en la calculadora.</p>
             </div>
             <Switch checked={values.active} onCheckedChange={(v) => set('active', v)} label="Producto activo" />
           </div>

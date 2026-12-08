@@ -59,7 +59,7 @@ function PickerBody({ product, type, inCartKg, onConfirm }: { product: Product; 
         <ProductThumb product={product} type={type} className="size-12 rounded-lg" />
         <div className="min-w-0 flex-1">
           <p className="tnum text-[15px] font-semibold">
-            {format.money(price)} <span className="text-[13px] font-normal text-muted">por kg</span>
+            {format.money(lineSubtotal(price, 1, settings.rounding))} <span className="text-[13px] font-normal text-muted">por kg</span>
           </p>
           {inCartKg && <p className="text-[12.5px] text-muted">Ya hay {formatQuantity(inCartKg, 'weight')} en el ticket.</p>}
         </div>

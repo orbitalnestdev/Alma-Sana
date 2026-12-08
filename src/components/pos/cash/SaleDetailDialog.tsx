@@ -1,8 +1,9 @@
-import { Ban } from 'lucide-react'
+import { Ban, Printer } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { pos } from '@/api/pos'
 import { useAuth } from '@/auth/AuthContext'
+import { ReceiptDialog } from '@/components/pos/Receipt'
 import { Dialog } from '@/components/ui/dialog'
 import { Badge, Button, cn, Field, Input } from '@/components/ui/primitives'
 import { Dec } from '@/domain/pricing/money'
@@ -10,22 +11,27 @@ import { errorMessage, useFormat } from '@/hooks/useApp'
 import { PAYMENT_METHOD_LABELS, type Sale } from '@/types/pos'
 import { cantidad, fechaHoraAR, horaAR, margen, conSigno } from './cashUtils'
 
-/** Detalle de una venta, con la anulación para administración. */
+/** Detalle de una venta, con su comprobante para volver a imprimir y la anulación para administración. */
 export function SaleDetailDialog({ sale, onClose, onVoided }: { sale: Sale | null; onClose: () => void; onVoided?: (s: Sale) => void }) {
+  const [receiptOf, setReceiptOf] = useState<Sale | null>(null)
   return (
-    <Dialog
-      open={sale !== null}
-      onOpenChange={(o) => !o && onClose()}
-      size="md"
-      title={sale ? `Venta N.º ${sale.number}` : 'Venta'}
-      description={sale ? `${fechaHoraAR(sale.createdAt)} · ${sale.items.length} ${sale.items.length === 1 ? 'producto' : 'productos'}` : undefined}
-    >
-      {sale && <SaleDetail key={sale.id} sale={sale} onClose={onClose} onVoided={onVoided} />}
-    </Dialog>
+    <>
+      <Dialog
+        open={sale !== null}
+        onOpenChange={(o) => !o && onClose()}
+        size="md"
+        title={sale ? `Venta N.º ${sale.number}` : 'Venta'}
+        description={sale ? `${fechaHoraAR(sale.createdAt)} · ${sale.items.length} ${sale.items.length === 1 ? 'producto' : 'productos'}` : undefined}
+      >
+        {sale && <SaleDetail key={sale.id} sale={sale} onClose={onClose} onVoided={onVoided} onReceipt={() => setReceiptOf(sale)} />}
+      </Dialog>
+      {/* El comprobante se abre encima del detalle; al cerrarlo se vuelve al detalle. */}
+      <ReceiptDialog sale={receiptOf} open={receiptOf !== null} onOpenChange={(o) => !o && setReceiptOf(null)} primaryLabel="Cerrar" justSold={false} />
+    </>
   )
 }
 
-function SaleDetail({ sale, onClose, onVoided }: { sale: Sale; onClose: () => void; onVoided?: (s: Sale) => void }) {
+function SaleDetail({ sale, onClose, onVoided, onReceipt }: { sale: Sale; onClose: () => void; onVoided?: (s: Sale) => void; onReceipt: () => void }) {
   const format = useFormat()
   const { isAdmin } = useAuth()
   const reasonId = useId()
@@ -125,39 +131,48 @@ function SaleDetail({ sale, onClose, onVoided }: { sale: Sale; onClose: () => vo
         </div>
       )}
 
-      {isAdmin && !voided && (
+      {!voiding && (
+        <div className="flex flex-col-reverse gap-2 border-t border-line pt-3 sm:flex-row sm:items-center sm:justify-between">
+          <Button onClick={onReceipt} className="max-sm:min-h-11">
+            <Printer aria-hidden /> Ver e imprimir comprobante
+          </Button>
+          {isAdmin && !voided && (
+            <Button variant="danger-ghost" onClick={() => setVoiding(true)} className="max-sm:min-h-11">
+              <Ban aria-hidden /> Anular venta
+            </Button>
+          )}
+        </div>
+      )}
+
+      {isAdmin && !voided && voiding && (
         <div className="border-t border-line pt-3">
-          {voiding ? (
-            <form onSubmit={submitVoid} noValidate className="flex flex-col gap-3 rounded-xl bg-red-50/60 p-3.5 ring-1 ring-red-200 ring-inset">
-              <p className="text-[13px] text-red-800">La venta deja de contar en la caja y en las estadísticas, y el stock vuelve. No se puede deshacer.</p>
-              <Field label="Motivo de la anulación" htmlFor={reasonId} error={error ?? undefined}>
-                <Input
-                  id={reasonId}
-                  autoFocus
-                  maxLength={200}
-                  value={reason}
-                  aria-invalid={error ? true : undefined}
-                  placeholder="Por ejemplo: se cobró dos veces"
-                  onChange={(e) => {
-                    setReason(e.target.value)
-                    setError(null)
-                  }}
-                />
-              </Field>
-              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                <Button onClick={() => setVoiding(false)}>No anular</Button>
-                <Button type="submit" variant="danger" disabled={busy}>
-                  {busy ? 'Anulando…' : 'Confirmar anulación'}
-                </Button>
-              </div>
-            </form>
-          ) : (
-            <div className="flex justify-end">
-              <Button variant="danger-ghost" onClick={() => setVoiding(true)}>
-                <Ban aria-hidden /> Anular venta
+          <form onSubmit={submitVoid} noValidate className="flex flex-col gap-3 rounded-xl bg-red-50/60 p-3.5 ring-1 ring-red-200 ring-inset">
+            <p className="text-[13px] text-red-800">La venta deja de contar en la caja y en las estadísticas, y el stock vuelve. No se puede deshacer.</p>
+            <Field label="Motivo de la anulación" htmlFor={reasonId} error={error ?? undefined}>
+              <Input
+                id={reasonId}
+                autoFocus
+                maxLength={200}
+                enterKeyHint="done"
+                className="max-sm:min-h-11 max-sm:text-[16px]"
+                value={reason}
+                aria-invalid={error ? true : undefined}
+                placeholder="Por ejemplo: se cobró dos veces"
+                onChange={(e) => {
+                  setReason(e.target.value)
+                  setError(null)
+                }}
+              />
+            </Field>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button onClick={() => setVoiding(false)} className="max-sm:min-h-11">
+                No anular
+              </Button>
+              <Button type="submit" variant="danger" disabled={busy} className="max-sm:min-h-11">
+                {busy ? 'Anulando…' : 'Confirmar anulación'}
               </Button>
             </div>
-          )}
+          </form>
         </div>
       )}
     </div>

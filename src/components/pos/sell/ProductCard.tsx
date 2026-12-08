@@ -1,10 +1,10 @@
 import type Decimal from 'decimal.js'
 import { memo } from 'react'
-import { useFormat } from '@/hooks/useApp'
+import { useAppData, useFormat } from '@/hooks/useApp'
 import type { Product, ProductType } from '@/types'
 import { ProductThumb } from '../ProductThumb'
 import { cn } from '../../ui/primitives'
-import { formatQuantity, formatStock, stockLevel } from './cart'
+import { formatQuantity, formatStock, lineSubtotal, stockLevel } from './cart'
 
 interface Props {
   product: Product
@@ -17,8 +17,11 @@ interface Props {
 /** Tarjeta táctil de la grilla de venta: un toque suma (paquetes) o abre los gramos (sueltos). */
 export const ProductCard = memo(function ProductCard({ product, type, inCart, onPick }: Props) {
   const format = useFormat()
+  const { settings } = useAppData()
   const mode = type?.mode ?? 'unit'
   const priced = product.finalPrice !== null
+  // El precio que realmente se cobra por 1 kg o 1 unidad: con el redondeo comercial, igual que el ticket.
+  const shownPrice = priced ? format.money(lineSubtotal(product.finalPrice!, 1, settings.rounding)) : null
   const { level, left } = stockLevel(product, inCart ?? 0)
 
   const stockText =
@@ -32,7 +35,7 @@ export const ProductCard = memo(function ProductCard({ product, type, inCart, on
 
   const label = [
     product.name,
-    priced ? `${format.money(product.finalPrice!)} ${mode === 'weight' ? 'por kilo' : 'cada uno'}` : 'sin precio',
+    priced ? `${shownPrice} ${mode === 'weight' ? 'por kilo' : 'cada uno'}` : 'sin precio',
     stockText,
     inCart ? `en el ticket: ${formatQuantity(inCart, mode)}` : null,
   ]
@@ -63,7 +66,7 @@ export const ProductCard = memo(function ProductCard({ product, type, inCart, on
         <span className="mt-auto flex items-baseline gap-1">
           {priced ? (
             <>
-              <span className="tnum text-[16px] font-semibold tracking-tight text-ink">{format.money(product.finalPrice!)}</span>
+              <span className="tnum text-[16px] font-semibold tracking-tight text-ink">{shownPrice}</span>
               <span className="text-[12.5px] text-muted">{mode === 'weight' ? 'por kg' : 'c/u'}</span>
             </>
           ) : (

@@ -1,23 +1,28 @@
-import { ChevronUp, Loader2, RefreshCw, Search, ShoppingBasket, Store, X } from 'lucide-react'
+import { ChevronUp, CircleCheck, Loader2, Printer, RefreshCw, Search, ShoppingBasket, Store, Trash2, X } from 'lucide-react'
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { pos } from '@/api/pos'
+import { horaAR } from '@/components/pos/cash/cashUtils'
 import { ReceiptDialog } from '@/components/pos/Receipt'
 import { lineSubtotal, matchesSearch, modeOf, normalize, parseDiscount, apiAmount, useCart, type PricedLine } from '@/components/pos/sell/cart'
 import { CheckoutDialog, type CheckoutResult } from '@/components/pos/sell/CheckoutDialog'
 import { ClosedCash } from '@/components/pos/sell/OpenCash'
 import { ProductCard } from '@/components/pos/sell/ProductCard'
 import { CheckoutButton, TicketExtras, TicketLines, TicketPanel, TicketTotals } from '@/components/pos/sell/Ticket'
+import { loadPending, savePending, type PendingSale } from '@/components/pos/sell/pendingSale'
 import { WeightPicker } from '@/components/pos/sell/WeightPicker'
 import { Dialog } from '@/components/ui/dialog'
 import { Button, cn, EmptyState, Kbd } from '@/components/ui/primitives'
 import { Dec } from '@/domain/pricing/money'
 import { errorMessage, useAppData, useFormat, useServices } from '@/hooks/useApp'
+import { ServiceError } from '@/services/store'
 import type { Product } from '@/types'
 import type { CashSession, Sale } from '@/types/pos'
 import { TypeIcon } from '@/utils/icons'
 
 type CashState = { status: 'loading' } | { status: 'error'; message: string } | { status: 'closed' } | { status: 'open'; session: CashSession }
+
+const isNetworkError = (e: unknown) => e instanceof Error && e.name === 'NetworkError'
 
 const isDesktop = () => window.matchMedia('(min-width: 1024px)').matches
 
@@ -90,6 +95,12 @@ function PointOfSale({ session, onCashLost }: { session: CashSession; onCashLost
   const [receiptOpen, setReceiptOpen] = useState(false)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [announce, setAnnounce] = useState('')
+  // Cobro que quedó sin respuesta y, si el servidor sí lo guardó, la venta encontrada.
+  const [pending, setPending] = useState<PendingSale | null>(loadPending)
+  const [recovered, setRecovered] = useState<Sale | null>(null)
+  const [recoveredReceipt, setRecoveredReceipt] = useState(false)
+  const verifying = useRef<Promise<'saved' | 'missing' | 'unknown'> | null>(null)
+  const firstCheck = useRef(true)
 
   const typesById = useMemo(() => new Map(data.productTypes.map((t) => [t.id, t])), [data.productTypes])
   const products = useMemo(
@@ -121,6 +132,59 @@ function PointOfSale({ session, onCashLost }: { session: CashSession; onCashLost
   const canCheckout = priced.length > 0 && discount.ok
   const inCart = useMemo(() => new Map(cart.state.lines.map((l) => [l.productId, new Dec(l.quantity)])), [cart.state.lines])
   const countLabel = `${priced.length} ${priced.length === 1 ? 'producto' : 'productos'}`
+  const saleItems = useMemo(() => priced.map((l) => ({ productId: l.product.id, quantity: l.line.quantity })), [priced])
+  const discountStr = discount.ok ? apiAmount(discount.value) : null
+  /** Lo que identifica al ticket para el id idempotente: líneas y descuento. */
+  const ticketKey = JSON.stringify({ items: saleItems, discountStr })
+
+  // ── Cobro sin respuesta: ¿el servidor lo guardó? ──
+  const clearPending = useCallback(() => {
+    savePending(null)
+    setPending(null)
+  }, [])
+
+  /** Le pregunta al servidor por el id pendiente. Una sola consulta a la vez. */
+  const verifyPending = useCallback(
+    (p: PendingSale) => {
+      if (verifying.current) return verifying.current
+      const run = (async () => {
+        try {
+          const found = await pos.venta(p.id)
+          clearPending()
+          if (found.status !== 'completed') return 'missing' as const // la anularon desde Caja: no hay nada que avisar
+          setRecovered(found)
+          setAnnounce(`La venta número ${found.number} sí se guardó.`)
+          return 'saved' as const
+        } catch (e) {
+          if (e instanceof ServiceError && e.code === 'NOT_FOUND') {
+            clearPending()
+            return 'missing' as const
+          }
+          return 'unknown' as const // sigue sin conexión: se vuelve a probar más tarde, sin avisar nada
+        } finally {
+          verifying.current = null
+        }
+      })()
+      verifying.current = run
+      return run
+    },
+    [clearPending],
+  )
+
+  // Al volver a Vender con un intento pendiente, y cada vez que el ticket cambia respecto de ese intento.
+  useEffect(() => {
+    const first = firstCheck.current
+    firstCheck.current = false
+    if (pending && (first || pending.key !== ticketKey)) void verifyPending(pending)
+  }, [pending, ticketKey, verifyPending])
+
+  // Si vuelve internet con un intento pendiente, se consulta enseguida.
+  useEffect(() => {
+    if (!pending) return
+    const onOnline = () => void verifyPending(pending)
+    window.addEventListener('online', onOnline)
+    return () => window.removeEventListener('online', onOnline)
+  }, [pending, verifyPending])
 
   // ── Filtros y búsqueda ──
   const chips = useMemo(() => {
@@ -209,12 +273,20 @@ function PointOfSale({ session, onCashLost }: { session: CashSession; onCashLost
   }
 
   const confirmCheckout = async (result: CheckoutResult) => {
-    if (busy || !discount.ok) return
-    const items = priced.map((l) => ({ productId: l.product.id, quantity: l.line.quantity }))
-    const discountStr = apiAmount(discount.value)
-    const id = cart.saleIdFor(JSON.stringify({ items, discountStr }))
+    if (busy || !discount.ok || discountStr === null) return
+    const items = saleItems
+    const id = cart.saleIdFor(ticketKey)
     setBusy(true)
     setCheckoutError(null)
+    // Si hay un cobro anterior sin respuesta con otro ticket, primero se confirma que no se haya guardado.
+    if (pending && pending.id !== id) {
+      const r = await verifyPending(pending)
+      if (r === 'saved') {
+        setBusy(false)
+        setCheckoutOpen(false)
+        return
+      }
+    }
     try {
       const done = await pos.vender({
         id,
@@ -224,6 +296,7 @@ function PointOfSale({ session, onCashLost }: { session: CashSession; onCashLost
         cashReceived: result.cashReceived,
         note: cart.state.note.trim(),
       })
+      if (pending) clearPending()
       cart.clear()
       setQuery('')
       setCheckoutOpen(false)
@@ -236,6 +309,14 @@ function PointOfSale({ session, onCashLost }: { session: CashSession; onCashLost
         /* el stock en pantalla se actualiza en la próxima carga */
       }
     } catch (e) {
+      if (isNetworkError(e)) {
+        // No hubo respuesta: puede haberse guardado. Se anota para consultarlo y no duplicar la venta.
+        const p: PendingSale = { id, key: ticketKey, total: apiAmount(total), at: new Date().toISOString() }
+        savePending(p)
+        setPending(p)
+        setCheckoutError('Se cortó la conexión y no sabemos si la venta llegó a guardarse.')
+        return
+      }
       const msg = messageOf(e)
       setCheckoutError(msg)
       if (/caja/i.test(msg)) onCashLost()
@@ -254,7 +335,7 @@ function PointOfSale({ session, onCashLost }: { session: CashSession; onCashLost
   useEffect(() => {
     openCheckoutRef.current = openCheckout
   })
-  const anyDialog = checkoutOpen || weighing !== null || receiptOpen || sheetOpen
+  const anyDialog = checkoutOpen || weighing !== null || receiptOpen || sheetOpen || recovered !== null
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (anyDialog || e.defaultPrevented) return
@@ -299,6 +380,7 @@ function PointOfSale({ session, onCashLost }: { session: CashSession; onCashLost
 
   return (
     <div className="pb-28 lg:pb-0">
+      <h1 className="sr-only">Vender</h1>
       <p className="sr-only" aria-live="polite">
         {announce}
       </p>
@@ -425,7 +507,7 @@ function PointOfSale({ session, onCashLost }: { session: CashSession; onCashLost
           )}
         </section>
 
-        <aside className="hidden lg:sticky lg:top-20 lg:block lg:h-[calc(100dvh-6rem)]">
+        <aside aria-label="Ticket en curso" className="hidden lg:sticky lg:top-20 lg:block lg:h-[calc(100dvh-6rem)]">
           <TicketPanel {...ticketProps} canCheckout={canCheckout} onCheckout={openCheckout} />
         </aside>
       </div>
@@ -485,7 +567,7 @@ function PointOfSale({ session, onCashLost }: { session: CashSession; onCashLost
           {priced.length > 0 && (
             <div className="border-t border-line px-5 py-3">
               <TicketExtras {...ticketProps} />
-              <button type="button" onClick={cart.clear} className="mt-2 rounded px-1 py-1 text-[13px] text-muted hover:text-danger hover:underline">
+              <button type="button" onClick={cart.clear} className="mt-2 inline-flex min-h-11 items-center rounded px-1 py-1 text-[13px] text-muted hover:text-danger hover:underline">
                 Vaciar ticket
               </button>
             </div>
@@ -514,6 +596,53 @@ function PointOfSale({ session, onCashLost }: { session: CashSession; onCashLost
       />
 
       <ReceiptDialog sale={sale} open={receiptOpen} onOpenChange={closeReceipt} justSold />
+
+      <Dialog
+        open={recovered !== null}
+        onOpenChange={(o) => {
+          if (!o) setRecovered(null)
+        }}
+        size="sm"
+        title={recovered ? `La venta N.º ${recovered.number} sí se guardó` : 'La venta sí se guardó'}
+        description="Se había cortado la conexión al cobrar, pero la venta quedó registrada. No la cobres de nuevo."
+        footer={
+          <div className="flex w-full flex-col gap-2">
+            <Button
+              variant="primary"
+              className="h-12 text-[15px] font-semibold"
+              onClick={() => {
+                cart.clear()
+                setRecovered(null)
+                setAnnounce('Ticket vacío.')
+                if (isDesktop()) setTimeout(() => focusSearch(), 0)
+              }}
+            >
+              <Trash2 aria-hidden /> Vaciar ticket
+            </Button>
+            <div className="grid grid-cols-2 gap-2">
+              <Button className="h-11" onClick={() => setRecoveredReceipt(true)}>
+                <Printer aria-hidden /> Ver comprobante
+              </Button>
+              <Button variant="ghost" className="h-11" onClick={() => setRecovered(null)}>
+                Es otra venta
+              </Button>
+            </div>
+          </div>
+        }
+      >
+        {recovered && (
+          <div className="flex items-center gap-3 rounded-xl bg-brand-soft px-4 py-3 text-brand-dark">
+            <CircleCheck className="size-6 shrink-0" aria-hidden />
+            <div className="tnum min-w-0">
+              <p className="text-[20px] leading-tight font-semibold">{format.money(recovered.total)}</p>
+              <p className="text-[13px]">
+                Comprobante N.º {recovered.number} · guardada a las {horaAR(recovered.createdAt)}
+              </p>
+            </div>
+          </div>
+        )}
+      </Dialog>
+      <ReceiptDialog sale={recovered} open={recoveredReceipt && recovered !== null} onOpenChange={setRecoveredReceipt} primaryLabel="Cerrar" justSold={false} />
     </div>
   )
 }
@@ -525,7 +654,7 @@ function Chip({ selected, onClick, children }: { selected: boolean; onClick: () 
       aria-pressed={selected}
       onClick={onClick}
       className={cn(
-        'inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-4 text-[13.5px] font-medium whitespace-nowrap transition-colors duration-150',
+        'inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full lg:h-10 border px-4 text-[13.5px] font-medium whitespace-nowrap transition-colors duration-150',
         selected ? 'border-noche bg-noche text-crema' : 'border-line bg-surface text-ink hover:border-slate-300 hover:bg-slate-50',
       )}
     >

@@ -37,7 +37,7 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
               )}
             </div>
             <DialogPrimitive.Close asChild>
-              <Button variant="ghost" size="icon-sm" aria-label="Cerrar" className="-mt-1 -mr-2">
+              <Button variant="ghost" size="icon-sm" aria-label="Cerrar" className="-mt-1 -mr-2 max-sm:size-11 max-sm:-mt-2.5 max-sm:-mr-3">
                 <X />
               </Button>
             </DialogPrimitive.Close>

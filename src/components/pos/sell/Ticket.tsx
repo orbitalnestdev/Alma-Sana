@@ -80,7 +80,7 @@ function TicketLine({ item, onQuantity, onRemove }: { item: PricedLine; onQuanti
             type="button"
             onClick={() => onRemove(product.id)}
             aria-label={`Quitar ${product.name}`}
-            className="-mr-1.5 flex size-9 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-red-50 hover:text-danger"
+            className="-mr-1.5 flex size-11 shrink-0 lg:size-9 items-center justify-center rounded-lg text-muted transition-colors hover:bg-red-50 hover:text-danger"
           >
             <X className="size-4" aria-hidden />
           </button>
@@ -94,13 +94,13 @@ function TicketLine({ item, onQuantity, onRemove }: { item: PricedLine; onQuanti
 function UnitStepper({ name, value, onChange }: { name: string; value: string; onChange: (q: string) => void }) {
   const n = Number.parseInt(value, 10) || 1
   return (
-    <div className="flex h-9 items-center rounded-lg border border-line bg-surface shadow-xs">
+    <div className="flex h-11 items-center rounded-lg border border-line bg-surface shadow-xs lg:h-9">
       <button
         type="button"
         aria-label={`Restar una unidad de ${name}`}
         disabled={n <= 1}
         onClick={() => onChange(String(n - 1))}
-        className="flex size-9 items-center justify-center rounded-l-lg text-ink transition-colors hover:bg-slate-100 disabled:opacity-35"
+        className="flex size-11 items-center justify-center rounded-l-lg lg:size-9 text-ink transition-colors hover:bg-slate-100 disabled:opacity-35"
       >
         <Minus className="size-4" aria-hidden />
       </button>
@@ -112,7 +112,7 @@ function UnitStepper({ name, value, onChange }: { name: string; value: string; o
         aria-label={`Sumar una unidad de ${name}`}
         disabled={n >= 9999}
         onClick={() => onChange(String(n + 1))}
-        className="flex size-9 items-center justify-center rounded-r-lg text-ink transition-colors hover:bg-slate-100 disabled:opacity-35"
+        className="flex size-11 items-center justify-center rounded-r-lg lg:size-9 text-ink transition-colors hover:bg-slate-100 disabled:opacity-35"
       >
         <Plus className="size-4" aria-hidden />
       </button>
@@ -131,7 +131,7 @@ function GramsInput({ name, kg, onChange }: { name: string; kg: string; onChange
     setDraft(null)
   }
   return (
-    <label className="relative flex h-9 w-[104px] shrink-0 items-center">
+    <label className="relative flex h-11 w-[104px] shrink-0 items-center lg:h-9">
       <span className="sr-only">Gramos de {name}</span>
       <input
         inputMode="numeric"
@@ -150,7 +150,7 @@ function GramsInput({ name, kg, onChange }: { name: string; kg: string; onChange
             setDraft(null)
           }
         }}
-        className="tnum h-9 w-full rounded-lg border border-line bg-surface pr-7 pl-2.5 text-[14px] font-semibold shadow-xs focus:border-brand-hover focus:ring-3 focus:ring-brand-hover/15 focus:outline-none"
+        className="tnum h-11 w-full rounded-lg border border-line bg-surface pr-7 pl-2.5 text-[16px] font-semibold lg:h-9 lg:text-[14px] shadow-xs focus:border-brand-hover focus:ring-3 focus:ring-brand-hover/15 focus:outline-none"
       />
       <span className="pointer-events-none absolute right-2.5 text-[13px] text-muted">g</span>
     </label>
@@ -187,12 +187,13 @@ export function TicketExtras({ discount, discountText, note, onDiscount, onNote,
                 placeholder="0"
                 aria-invalid={!discount.ok}
                 aria-describedby={`${discountId}-msg`}
-                className="tnum h-9 w-full rounded-lg border border-line bg-surface pr-3 pl-7 text-[14px] shadow-xs focus:border-brand-hover focus:ring-3 focus:ring-brand-hover/15 focus:outline-none aria-[invalid=true]:border-danger"
+                className="tnum h-11 w-full rounded-lg border border-line bg-surface pr-3 pl-7 text-[16px] shadow-xs lg:h-9 lg:text-[14px] focus:border-brand-hover focus:ring-3 focus:ring-brand-hover/15 focus:outline-none aria-[invalid=true]:border-danger"
               />
             </div>
             <Button
               variant="ghost"
               size="icon"
+              className="max-lg:min-h-11 max-lg:min-w-11"
               aria-label="Quitar descuento"
               onClick={() => {
                 onDiscount('')
@@ -226,14 +227,16 @@ export function TicketExtras({ discount, discountText, note, onDiscount, onNote,
               autoComplete="off"
               autoFocus={showNote && note === ''}
               maxLength={300}
+              enterKeyHint="done"
               value={note}
               onChange={(e) => onNote(e.target.value)}
               placeholder="Ej.: encargo de Marta"
-              className="h-9 w-full flex-1 rounded-lg border border-line bg-surface px-3 text-[14px] shadow-xs focus:border-brand-hover focus:ring-3 focus:ring-brand-hover/15 focus:outline-none"
+              className="h-11 w-full flex-1 rounded-lg border border-line bg-surface px-3 text-[16px] shadow-xs lg:h-9 lg:text-[14px] focus:border-brand-hover focus:ring-3 focus:ring-brand-hover/15 focus:outline-none"
             />
             <Button
               variant="ghost"
               size="icon"
+              className="max-lg:min-h-11 max-lg:min-w-11"
               aria-label="Quitar nota"
               onClick={() => {
                 onNote('')
@@ -260,7 +263,7 @@ function LinkButton({ onClick, children }: { onClick: () => void; children: Reac
     <button
       type="button"
       onClick={onClick}
-      className="-mx-1 rounded px-1 py-1 text-[13px] font-medium text-brand-dark underline decoration-brand/30 underline-offset-4 transition-colors hover:decoration-brand"
+      className="-mx-1 inline-flex min-h-11 items-center rounded px-1 py-1 text-[13px] font-medium text-brand-dark lg:min-h-0 underline decoration-brand/30 underline-offset-4 transition-colors hover:decoration-brand"
     >
       {children}
     </button>
