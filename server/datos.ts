@@ -32,16 +32,18 @@ interface Coleccion {
   orden: any
   /** Quién puede escribir. Leer, cualquiera con sesión. */
   escribe: 'counter' | 'admin'
+  /** Quién puede borrar de a uno. */
+  borra: 'counter' | 'admin'
 }
 
 const COLECCIONES = {
-  productTypes: { tabla: tiposProducto, schema: productTypeSchema, ...productTypeMap, orden: tiposProducto.createdAt, escribe: 'admin' },
-  options: { tabla: opcionesComerciales, schema: commercialOptionSchema, ...optionMap, orden: opcionesComerciales.createdAt, escribe: 'admin' },
-  presentations: { tabla: presentaciones, schema: presentationSchema, ...presentationMap, orden: presentaciones.createdAt, escribe: 'admin' },
-  suppliers: { tabla: proveedores, schema: supplierSchema, ...supplierMap, orden: proveedores.createdAt, escribe: 'admin' },
-  // El mostrador carga productos y guarda cálculos.
-  products: { tabla: productos, schema: productSchema, ...productMap, orden: productos.createdAt, escribe: 'counter' },
-  history: { tabla: calculos, schema: calculationRecordSchema, ...calculationMap, orden: calculos.createdAt, escribe: 'counter' },
+  productTypes: { tabla: tiposProducto, schema: productTypeSchema, ...productTypeMap, orden: tiposProducto.createdAt, escribe: 'admin', borra: 'admin' },
+  options: { tabla: opcionesComerciales, schema: commercialOptionSchema, ...optionMap, orden: opcionesComerciales.createdAt, escribe: 'admin', borra: 'admin' },
+  presentations: { tabla: presentaciones, schema: presentationSchema, ...presentationMap, orden: presentaciones.createdAt, escribe: 'admin', borra: 'admin' },
+  suppliers: { tabla: proveedores, schema: supplierSchema, ...supplierMap, orden: proveedores.createdAt, escribe: 'admin', borra: 'admin' },
+  // El mostrador carga y actualiza productos y guarda cálculos. Borrar un producto pide administración.
+  products: { tabla: productos, schema: productSchema, ...productMap, orden: productos.createdAt, escribe: 'counter', borra: 'admin' },
+  history: { tabla: calculos, schema: calculationRecordSchema, ...calculationMap, orden: calculos.createdAt, escribe: 'counter', borra: 'counter' },
 } satisfies Record<string, Coleccion>
 
 type Nombre = keyof typeof COLECCIONES
@@ -140,10 +142,24 @@ export function rutasDatos(db: Db, requiereAdmin: import('hono').MiddlewareHandl
     return c.json(entidad)
   })
 
-  app.delete('/c/:coleccion/:id', async (c) => {
+  /** Guardar varias entidades en una sola transacción (actualizar todos los precios, aumento por lista). */
+  app.post('/c/:coleccion/lote', async (c) => {
     const nombre = c.req.param('coleccion')
     if (!esNombre(nombre)) return c.json({ error: 'No existe.' }, 404)
     if (sinPermiso(c.get('rol'), nombre)) return c.json(NECESITA_ADMIN, 403)
+    const body = z.array(COLECCIONES[nombre].schema).max(10_000).safeParse(await c.req.json().catch(() => null))
+    if (!body.success) return c.json({ error: 'Los datos enviados no son válidos.' }, 400)
+    const lista = body.data as Array<{ id: string }>
+    await db.transaction(async (tx) => {
+      for (const entidad of lista) await guardar(tx, nombre, entidad)
+    })
+    return c.json(null)
+  })
+
+  app.delete('/c/:coleccion/:id', async (c) => {
+    const nombre = c.req.param('coleccion')
+    if (!esNombre(nombre)) return c.json({ error: 'No existe.' }, 404)
+    if (COLECCIONES[nombre].borra === 'admin' && c.get('rol') !== 'admin') return c.json(NECESITA_ADMIN, 403)
     const id = idSchema.safeParse(c.req.param('id'))
     if (!id.success) return c.json({ error: 'Los datos enviados no son válidos.' }, 400)
     const t: Coleccion = COLECCIONES[nombre]

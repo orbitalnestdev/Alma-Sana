@@ -132,6 +132,7 @@ export function createProductService(repos: Repositories, store: AppStore) {
     let updated = 0
     let needsReview = 0
     const now = nowIso()
+    const changed: Product[] = []
     for (const product of data.products) {
       const status = computeProductPrice(product, data)
       if (status.kind === 'invalid') {
@@ -139,9 +140,10 @@ export function createProductService(repos: Repositories, store: AppStore) {
         continue
       }
       if (!status.outdated) continue
-      await repos.products.save({ ...product, finalPrice: status.breakdown.finalPrice.toFixed(), priceUpdatedAt: now, updatedAt: now })
+      changed.push({ ...product, finalPrice: status.breakdown.finalPrice.toFixed(), priceUpdatedAt: now, updatedAt: now })
       updated++
     }
+    await repos.products.saveMany(changed)
     await refresh()
     return { updated, needsReview }
   }

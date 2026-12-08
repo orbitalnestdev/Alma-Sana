@@ -25,7 +25,16 @@ export async function api<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: st
     throw new NetworkError()
   }
   const text = await res.text()
-  const json = text ? (JSON.parse(text) as unknown) : null
+  let json: unknown = null
+  try {
+    json = text ? (JSON.parse(text) as unknown) : null
+  } catch {
+    // Respuesta que no es JSON: típicamente una página de error del proxy mientras la app se reinicia.
+    if (res.ok) throw new ServiceError('El servidor respondió algo inesperado. Recargá la página.')
+    throw new ServiceError(
+      res.status >= 500 ? 'El servidor no está disponible en este momento. Probá de nuevo en unos segundos.' : 'No se pudo completar la acción.',
+    )
+  }
   if (res.ok) return json as T
 
   const message = (json as { error?: string } | null)?.error ?? 'Ocurrió un error en el servidor. Intentá de nuevo.'

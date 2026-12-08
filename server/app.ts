@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
+import { compress } from 'hono/compress'
 import { secureHeaders } from 'hono/secure-headers'
 import { z } from 'zod'
 import { crearAcceso, type Vars } from './acceso'
@@ -22,6 +23,8 @@ const cambioPinBody = z.object({ role: z.enum(['counter', 'admin']), pin: z.stri
 export function crearApp({ db, cookieSegura, staticDir }: OpcionesApp) {
   const acceso = crearAcceso(db, { cookieSegura })
   const app = new Hono<Vars>()
+  // Comprime JS, CSS, HTML y JSON (el paquete principal pasa de ~650 KB a ~200 KB).
+  app.use('*', compress())
 
   app.use(
     '*',
@@ -112,7 +115,7 @@ export function crearApp({ db, cookieSegura, staticDir }: OpcionesApp) {
   api.onError((err, c) => {
     const conocido = mensajeDeBase(err)
     if (conocido) return c.json({ error: conocido.error }, conocido.status)
-    console.error('[api]', err)
+    console.error(`[api] ${c.req.method} ${c.req.path} falló:`, err instanceof Error ? (err.stack ?? err.message) : err)
     return c.json({ error: 'Ocurrió un error en el servidor. Intentá de nuevo.' }, 500)
   })
 

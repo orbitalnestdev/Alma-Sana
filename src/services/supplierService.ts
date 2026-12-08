@@ -1,7 +1,7 @@
 import { Dec, parsePercentInput } from '@/domain/pricing/money'
 import { computeProductPrice } from '@/domain/products/pricing'
 import type { Repositories } from '@/repositories/types'
-import type { ID, Supplier } from '@/types'
+import type { ID, Product, Supplier } from '@/types'
 import { newId, nowIso } from '@/utils/id'
 import { ServiceError, type AppStore } from './store'
 
@@ -152,6 +152,7 @@ export function createSupplierService(repos: Repositories, store: AppStore) {
     if (products.length === 0) throw new ServiceError('Este proveedor no tiene productos asignados.')
     const now = nowIso()
     let needsReview = 0
+    const changed: Product[] = []
     for (const product of products) {
       const cost = new Dec(product.cost).times(factor).toDecimalPlaces(2, Dec.ROUND_HALF_UP).toFixed()
       let next = { ...product, cost, updatedAt: now }
@@ -160,8 +161,10 @@ export function createSupplierService(repos: Repositories, store: AppStore) {
         if (status.kind === 'ok') next = { ...next, finalPrice: status.breakdown.finalPrice.toFixed(), priceUpdatedAt: now }
         else needsReview++
       }
-      await repos.products.save(next)
+      changed.push(next)
     }
+    // Todo junto: si se corta a mitad de camino no queda un aumento aplicado a medias (y reintentar no lo duplica).
+    await repos.products.saveMany(changed)
     store.patch({ products: await repos.products.list() })
     return { updated: products.length, needsReview }
   }

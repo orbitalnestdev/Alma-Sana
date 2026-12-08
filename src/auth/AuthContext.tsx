@@ -43,9 +43,11 @@ export function AuthProvider({ children, offline = false }: { children: ReactNod
       setState({ status: 'locked' })
       toast.message('La sesión venció. Ingresá el PIN de nuevo.')
     }
+    // El servidor pidió administración (por ejemplo, el modo venció o se intentó borrar un producto):
+    // se abre el pedido de PIN. El mensaje del error lo muestra quien hizo la acción.
     const onAdminRequired = () => {
-      void refresh()
-      toast.error('Esta acción necesita el PIN de administración.')
+      setState((s) => (s.status === 'in' ? { status: 'in', role: 'counter' } : s))
+      setAskAdmin(true)
     }
     window.addEventListener(AUTH_EXPIRED_EVENT, onExpired)
     window.addEventListener(ADMIN_REQUIRED_EVENT, onAdminRequired)
@@ -53,7 +55,7 @@ export function AuthProvider({ children, offline = false }: { children: ReactNod
       window.removeEventListener(AUTH_EXPIRED_EVENT, onExpired)
       window.removeEventListener(ADMIN_REQUIRED_EVENT, onAdminRequired)
     }
-  }, [refresh])
+  }, [])
 
   const finishAdminRequest = useCallback((ok: boolean) => {
     setAskAdmin(false)

@@ -8,6 +8,8 @@ export interface Repository<T extends { id: string }> {
   list(): Promise<T[]>
   get(id: string): Promise<T | null>
   save(entity: T): Promise<T>
+  /** Guarda varias de una vez. En el servidor es todo o nada. */
+  saveMany(entities: T[]): Promise<void>
   remove(id: string): Promise<void>
   replaceAll(entities: T[]): Promise<void>
 }

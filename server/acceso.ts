@@ -156,13 +156,12 @@ export function crearAcceso(db: Db, opciones: { cookieSegura: boolean }) {
       const minutos = Math.ceil(espera / 60)
       return { error: `Demasiados intentos. Esperá ${minutos} minuto${minutos === 1 ? '' : 's'} y probá de nuevo.`, status: 429 }
     }
-    if (typeof pin !== 'string' || !/^\d{4,8}$/.test(pin)) {
-      limite.fallo(ip)
-      return { error: 'PIN incorrecto.', status: 401 }
-    }
-    const rol = await rolDelPin(pin)
+    const rol = typeof pin === 'string' && /^\d{4,8}$/.test(pin) ? await rolDelPin(pin) : null
     if (!rol) {
       limite.fallo(ip)
+      const bloqueo = limite.espera(ip)
+      // Nunca se registra el PIN: solo el bloqueo, para detectar intentos de adivinarlo.
+      if (bloqueo > 0) console.warn(`[acceso] ingreso bloqueado ${Math.ceil(bloqueo / 60)} min tras varios PIN incorrectos (ip ${ip})`)
       return { error: 'PIN incorrecto.', status: 401 }
     }
     limite.exito(ip)

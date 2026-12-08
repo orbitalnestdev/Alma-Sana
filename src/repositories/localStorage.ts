@@ -59,6 +59,12 @@ export class LocalStorageRepository<T extends { id: string }> implements Reposit
     return entity
   }
 
+  async saveMany(entities: T[]): Promise<void> {
+    const byId = new Map(this.read().map((e) => [e.id, e]))
+    for (const e of entities) byId.set(e.id, e)
+    writeJson(this.storage, this.key, [...byId.values()])
+  }
+
   async remove(id: string): Promise<void> {
     writeJson(
       this.storage,

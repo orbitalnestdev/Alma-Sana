@@ -19,6 +19,9 @@ class HttpRepository<T extends { id: string }> implements Repository<T> {
   async save(entity: T) {
     return api<T>('PUT', `${this.base}/${encodeURIComponent(entity.id)}`, entity)
   }
+  async saveMany(entities: T[]) {
+    if (entities.length > 0) await api<null>('POST', `${this.base}/lote`, entities)
+  }
   async remove(id: string) {
     await api<null>('DELETE', `${this.base}/${encodeURIComponent(id)}`)
   }

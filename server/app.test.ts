@@ -175,6 +175,27 @@ describe('Datos', () => {
     expect(r.status).toBe(409)
   })
 
+  it('guarda varios productos de una vez: todo o nada', async () => {
+    const m = await logueado(PIN_MOSTRADOR)
+    const [p] = (await m.req('GET', '/c/products')).json as Product[]
+    const malo = { ...p!, id: 'prd_malo', productTypeId: 'pt_no_existe' }
+    // Si uno falla, no se guarda ninguno (evita aumentos aplicados a medias).
+    expect((await m.req('POST', '/c/products/lote', [{ ...p!, cost: '2418.56' }, malo])).status).toBe(409)
+    expect((await m.req('GET', '/c/products')).json[0].cost).toBe('2198.69')
+    expect((await m.req('POST', '/c/products/lote', [{ ...p!, cost: '2418.56' }])).status).toBe(200)
+    expect((await m.req('GET', '/c/products')).json[0].cost).toBe('2418.56')
+    // Las colecciones de administración siguen pidiendo el PIN de admin.
+    expect((await m.req('POST', '/c/suppliers/lote', [])).status).toBe(403)
+    expect((await m.req('POST', '/c/products/lote', [{ id: 'x' }])).status).toBe(400)
+  })
+
+  it('borrar un producto pide el PIN de administración', async () => {
+    const m = await logueado(PIN_MOSTRADOR)
+    const [p] = (await m.req('GET', '/c/products')).json as Product[]
+    expect((await m.req('DELETE', `/c/products/${p!.id}`)).status).toBe(403)
+    expect((await m.req('GET', '/c/products')).json).toHaveLength(1)
+  })
+
   it('restaurar una copia reemplaza todo en una sola transacción', async () => {
     const a = await logueado(PIN_ADMIN)
     const leer = async (): Promise<AppData> => ({
