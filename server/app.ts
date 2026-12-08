@@ -10,6 +10,7 @@ import { crearAcceso, type Vars } from './acceso'
 import type { Db } from './db/cliente'
 import { mensajeDeBase, rutasDatos } from './datos'
 import { PosError, rutasPos } from './pos'
+import { rutasRespaldo } from './respaldo'
 
 export interface OpcionesApp {
   db: Db
@@ -51,7 +52,9 @@ export function crearApp({ db, cookieSegura, staticDir, soporteWhatsapp }: Opcio
   )
 
   const api = new Hono<Vars>()
-  api.use('*', bodyLimit({ maxSize: 20 * 1024 * 1024, onError: (c) => c.json({ error: 'El archivo es demasiado grande.' }, 413) }))
+  const limite = bodyLimit({ maxSize: 20 * 1024 * 1024, onError: (c) => c.json({ error: 'El archivo es demasiado grande.' }, 413) })
+  // La restauración de una copia completa tiene su propio límite (más alto) en server/respaldo.ts.
+  api.use('*', (c, next) => (c.req.path.endsWith('/respaldo/restaurar') ? next() : limite(c, next)))
 
   // CSRF: además de la cookie SameSite=Strict, los cambios tienen que venir en JSON y desde el mismo sitio.
   api.use('*', async (c, next) => {
@@ -117,6 +120,7 @@ export function crearApp({ db, cookieSegura, staticDir, soporteWhatsapp }: Opcio
 
   api.route('/', rutasDatos(db, acceso.requiereAdmin))
   api.route('/', rutasPos(db, acceso.requiereAdmin))
+  api.route('/', rutasRespaldo(db, acceso.requiereAdmin))
 
   api.notFound((c) => c.json({ error: 'No existe.' }, 404))
   api.onError((err, c) => {
@@ -135,10 +139,10 @@ export function crearApp({ db, cookieSegura, staticDir, soporteWhatsapp }: Opcio
       serveStatic({ root: staticDir, onFound: (_p, c) => c.header('Cache-Control', 'public, max-age=31536000, immutable') }),
     )
     app.use('*', serveStatic({ root: staticDir }))
-    // Aplicación de una sola página: cualquier otra ruta devuelve index.html.
-    let indexHtml: string | null = null
+    // Aplicación de una sola página: cualquier otra ruta devuelve index.html. Se lee cada vez (pesa ~1 KB)
+    // para que, si se recompila la interfaz sin reiniciar, no apunte a archivos que ya no existen.
     app.get('*', async (c) => {
-      indexHtml ??= await readFile(join(staticDir, 'index.html'), 'utf8')
+      const indexHtml = await readFile(join(staticDir, 'index.html'), 'utf8')
       c.header('Cache-Control', 'no-cache')
       return c.html(indexHtml)
     })

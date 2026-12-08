@@ -12,6 +12,9 @@ const schema = z.object({
   /** Solo se usan la primera vez, para crear los PIN. Después se cambian desde la app. */
   PIN_MOSTRADOR_INICIAL: pin,
   PIN_ADMIN_INICIAL: pin,
+  /** Para recuperar un PIN olvidado: se aplica al arrancar y cierra todas las sesiones. Borrala después de usarla. */
+  PIN_MOSTRADOR_RESTABLECER: pin,
+  PIN_ADMIN_RESTABLECER: pin,
   /** Carpeta con el frontend compilado. */
   STATIC_DIR: z.string().default('dist'),
   /**

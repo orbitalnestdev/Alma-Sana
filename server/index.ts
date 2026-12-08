@@ -1,7 +1,7 @@
 import { serve } from '@hono/node-server'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { asegurarPines } from './acceso'
+import { asegurarPines, restablecerPines } from './acceso'
 import { crearApp } from './app'
 import { crearDb, migrar } from './db/cliente'
 import { sembrarSiHaceFalta } from './datos'
@@ -18,6 +18,10 @@ async function main() {
   await migrar(db, carpetaMigraciones)
   if (await sembrarSiHaceFalta(db)) console.log('[inicio] datos comerciales iniciales cargados')
   await asegurarPines(db, env.PIN_MOSTRADOR_INICIAL, env.PIN_ADMIN_INICIAL)
+  const restablecidos = await restablecerPines(db, env.PIN_MOSTRADOR_RESTABLECER, env.PIN_ADMIN_RESTABLECER)
+  if (restablecidos.length) {
+    console.warn(`[inicio] PIN restablecido (${restablecidos.join(', ')}) y sesiones cerradas. Borrá la variable PIN_*_RESTABLECER para que no se vuelva a aplicar.`)
+  }
 
   if (!cookieSegura(env) && env.NODE_ENV === 'production') console.warn('[inicio] ATENCIÓN: cookie sin Secure (COOKIE_SEGURA=false). Usalo solo en pruebas por http.')
   const { app } = crearApp({

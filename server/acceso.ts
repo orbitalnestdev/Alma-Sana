@@ -222,3 +222,27 @@ export async function asegurarPines(db: Db, mostrador: string | undefined, admin
   }
   if (mostrador && admin && mostrador === admin) throw new Error('El PIN de mostrador y el de administración tienen que ser distintos.')
 }
+
+/**
+ * Recuperar un PIN olvidado: si está la variable PIN_*_RESTABLECER, al arrancar se pisa ese PIN y se
+ * cierran todas las sesiones. Se usa una vez desde el panel del servidor y después se borra la variable.
+ */
+export async function restablecerPines(db: Db, mostrador: string | undefined, admin: string | undefined): Promise<Rol[]> {
+  const hechos: Rol[] = []
+  for (const [rol, pin] of [
+    ['counter', mostrador],
+    ['admin', admin],
+  ] as const) {
+    if (!pin) continue
+    const [otro] = await db.select({ pinHash: pinesAcceso.pinHash }).from(pinesAcceso).where(eq(pinesAcceso.role, rol === 'admin' ? 'counter' : 'admin'))
+    if (otro && (await verify(otro.pinHash, pin))) throw new Error('El PIN a restablecer no puede ser igual al del otro rol.')
+    const pinHash = await hashPin(pin)
+    await db
+      .insert(pinesAcceso)
+      .values({ role: rol, pinHash, updatedAt: new Date() })
+      .onConflictDoUpdate({ target: pinesAcceso.role, set: { pinHash, updatedAt: new Date() } })
+    hechos.push(rol)
+  }
+  if (hechos.length) await db.delete(sesiones).where(ne(sesiones.tokenHash, ''))
+  return hechos
+}
