@@ -19,6 +19,12 @@ const schema = z.object({
    * pruebas servido por http (sin certificado); en producción con dominio y HTTPS dejalo en true.
    */
   COOKIE_SEGURA: z.enum(['true', 'false']).optional(),
+  /** WhatsApp de soporte (Kaptativa), con código de país y sin signos: 5491100000000. Sin él no se muestra el botón. */
+  SOPORTE_WHATSAPP: z
+    .string()
+    .transform((v) => v.replace(/[\s+()-]/g, ''))
+    .pipe(z.string().regex(/^\d{10,15}$/, 'El WhatsApp de soporte tiene que ser el número con código de país, por ejemplo 5491100000000'))
+    .optional(),
 })
 
 export type Env = z.infer<typeof schema>

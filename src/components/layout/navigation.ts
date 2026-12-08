@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  BookOpen,
   Calculator,
   ShoppingBag,
   Wallet,
@@ -38,6 +39,7 @@ export const NAV_SECTIONS: Array<{ title: string; items: NavItem[] }> = [
       { to: '/inicio', label: 'Inicio', icon: House },
       { to: '/productos', label: 'Productos y stock', icon: Package },
       { to: '/historial', label: 'Historial de cálculos', icon: History },
+      { to: '/ayuda', label: 'Guía de uso', icon: BookOpen },
     ],
   },
   {

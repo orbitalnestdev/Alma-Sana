@@ -22,6 +22,7 @@ const PresentationsPage = lazy(() => import('./pages/admin/PresentationsPage').t
 const SellPage = lazy(() => import('./pages/SellPage').then((m) => ({ default: m.SellPage })))
 const CashPage = lazy(() => import('./pages/CashPage').then((m) => ({ default: m.CashPage })))
 const StatsPage = lazy(() => import('./pages/admin/StatsPage').then((m) => ({ default: m.StatsPage })))
+const GuidePage = lazy(() => import('./pages/GuidePage').then((m) => ({ default: m.GuidePage })))
 const SettingsPage = lazy(() => import('./pages/admin/SettingsPage').then((m) => ({ default: m.SettingsPage })))
 
 const services: Services = LOCAL_DATA ? createBrowserServices() : createServerServices()
@@ -88,6 +89,7 @@ export function App() {
                     <Route path="calculadora" element={<CalculatorPage />} />
                     <Route path="productos" element={<ProductsPage />} />
                     <Route path="historial" element={<HistoryPage />} />
+                    <Route path="ayuda" element={<GuidePage />} />
                     <Route path="admin/proveedores" element={admin(<SuppliersPage />)} />
                     <Route path="admin/tipos" element={admin(<ProductTypesPage />)} />
                     <Route path="admin/ganancias" element={admin(<OptionsPage group="profit" />)} />
@@ -103,7 +105,7 @@ export function App() {
             </BrowserRouter>
           </DataGate>
         </AuthProvider>
-        <Toaster position="bottom-right" richColors closeButton toastOptions={{ className: 'font-sans' }} />
+        <Toaster position="bottom-right" offset={{ bottom: 88, right: 24 }} mobileOffset={{ bottom: 76 }} richColors closeButton toastOptions={{ className: 'font-sans' }} />
       </ConfirmProvider>
     </TooltipPrimitive.Provider>
   )

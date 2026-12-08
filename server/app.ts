@@ -16,12 +16,14 @@ export interface OpcionesApp {
   cookieSegura: boolean
   /** Carpeta del frontend compilado; sin ella solo se sirve la API (pruebas). */
   staticDir?: string
+  /** Número de WhatsApp de soporte (solo dígitos). */
+  soporteWhatsapp?: string
 }
 
 const pinBody = z.object({ pin: z.string() })
 const cambioPinBody = z.object({ role: z.enum(['counter', 'admin']), pin: z.string().regex(/^\d{4,8}$/) })
 
-export function crearApp({ db, cookieSegura, staticDir }: OpcionesApp) {
+export function crearApp({ db, cookieSegura, staticDir, soporteWhatsapp }: OpcionesApp) {
   const acceso = crearAcceso(db, { cookieSegura })
   const app = new Hono<Vars>()
   // Comprime JS, CSS, HTML y JSON (el paquete principal pasa de ~650 KB a ~200 KB).
@@ -82,6 +84,9 @@ export function crearApp({ db, cookieSegura, staticDir }: OpcionesApp) {
   })
 
   api.get('/auth/me', (c) => c.json({ role: c.get('rol') }))
+
+  // Datos de contacto de soporte para el botón de ayuda (no son secretos, pero solo los ve quien entró).
+  api.get('/soporte', async (c) => c.json({ whatsapp: soporteWhatsapp ?? null }))
 
   api.post('/auth/elevate', async (c) => {
     const body = pinBody.safeParse(await c.req.json().catch(() => null))

@@ -23,6 +23,7 @@ async function main() {
   const { app } = crearApp({
     db,
     cookieSegura: cookieSegura(env),
+    soporteWhatsapp: env.SOPORTE_WHATSAPP,
     staticDir: env.NODE_ENV === 'production' ? env.STATIC_DIR : undefined,
   })
 

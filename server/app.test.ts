@@ -79,6 +79,13 @@ describe('Acceso con PIN', () => {
     expect(r.status).toBe(401)
   })
 
+  it('el WhatsApp de soporte solo se ve con sesión', async () => {
+    expect((await cliente().req('GET', '/soporte')).status).toBe(401)
+    const r = await (await logueado(PIN_MOSTRADOR)).req('GET', '/soporte')
+    expect(r.status).toBe(200)
+    expect(r.json).toEqual({ whatsapp: null })
+  })
+
   it('la cookie es HttpOnly y SameSite=Strict', async () => {
     const r = await cliente().req('POST', '/auth/login', { pin: PIN_MOSTRADOR })
     expect(r.setCookie).toMatch(/HttpOnly/i)
