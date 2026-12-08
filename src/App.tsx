@@ -8,6 +8,7 @@ import { AppLayout } from './components/layout/AppLayout'
 import { ConfirmProvider } from './components/ui/dialog'
 import { Button } from './components/ui/primitives'
 import { AppProvider } from './hooks/useApp'
+import { LOCAL_DATA, ServerOnly } from './components/pos/ServerOnly'
 import { CalculatorPage } from './pages/CalculatorPage'
 import { createBrowserServices, createServerServices, type Services } from './services'
 
@@ -18,10 +19,11 @@ const SuppliersPage = lazy(() => import('./pages/SuppliersPage').then((m) => ({ 
 const OptionsPage = lazy(() => import('./pages/admin/OptionsPage').then((m) => ({ default: m.OptionsPage })))
 const ProductTypesPage = lazy(() => import('./pages/admin/ProductTypesPage').then((m) => ({ default: m.ProductTypesPage })))
 const PresentationsPage = lazy(() => import('./pages/admin/PresentationsPage').then((m) => ({ default: m.PresentationsPage })))
+const SellPage = lazy(() => import('./pages/SellPage').then((m) => ({ default: m.SellPage })))
+const CashPage = lazy(() => import('./pages/CashPage').then((m) => ({ default: m.CashPage })))
+const StatsPage = lazy(() => import('./pages/admin/StatsPage').then((m) => ({ default: m.StatsPage })))
 const SettingsPage = lazy(() => import('./pages/admin/SettingsPage').then((m) => ({ default: m.SettingsPage })))
 
-/** Modo de desarrollo sin servidor: datos en el navegador y sin PIN (VITE_LOCAL_DATA=1). */
-const LOCAL_DATA = import.meta.env.DEV && import.meta.env.VITE_LOCAL_DATA === '1'
 const services: Services = LOCAL_DATA ? createBrowserServices() : createServerServices()
 
 /** Carga los datos del servidor y los vuelve a traer al volver a la pestaña (otro dispositivo pudo cambiarlos). */
@@ -78,7 +80,10 @@ export function App() {
               <Suspense fallback={null}>
                 <Routes>
                   <Route element={<AppLayout />}>
-                    <Route index element={<Navigate to="/calculadora" replace />} />
+                    <Route index element={<Navigate to={LOCAL_DATA ? '/calculadora' : '/vender'} replace />} />
+                    <Route path="vender" element={<ServerOnly><SellPage /></ServerOnly>} />
+                    <Route path="caja" element={<ServerOnly><CashPage /></ServerOnly>} />
+                    <Route path="admin/estadisticas" element={admin(<ServerOnly><StatsPage /></ServerOnly>)} />
                     <Route path="inicio" element={<HomePage />} />
                     <Route path="calculadora" element={<CalculatorPage />} />
                     <Route path="productos" element={<ProductsPage />} />
@@ -91,7 +96,7 @@ export function App() {
                     <Route path="admin/fletes" element={admin(<OptionsPage group="freight" />)} />
                     <Route path="admin/presentaciones" element={admin(<PresentationsPage />)} />
                     <Route path="admin/configuracion" element={admin(<SettingsPage />)} />
-                    <Route path="*" element={<Navigate to="/calculadora" replace />} />
+                    <Route path="*" element={<Navigate to={LOCAL_DATA ? '/calculadora' : '/vender'} replace />} />
                   </Route>
                 </Routes>
               </Suspense>

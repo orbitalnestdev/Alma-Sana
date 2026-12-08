@@ -9,6 +9,10 @@
   --color-dorado: #f3de9a; /* dorado manteca del logo */
   --color-crema: #fff3c2;
   --color-noche: #2e2d5c; /* lavanda noche: tarjeta de precio y pantalla de PIN */
+  --color-noche-alto: #3a3970; /* hover y superficies sobre noche */
+  --color-noche-borde: #45447d; /* separadores sobre noche */
+  --color-lavanda-claro: #c9c8ea; /* texto secundario sobre noche (7,6:1) */
+  --color-lavanda-medio: #a3a2d6; /* etiquetas sobre noche (5,3:1) */
 
   /* Roles (los nombres se mantienen para todos los componentes) */
   --color-brand: #5f5ead; /* acción principal, texto blanco 5,7:1 */

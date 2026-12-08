@@ -1,5 +1,8 @@
 import {
+  BarChart3,
   Calculator,
+  ShoppingBag,
+  Wallet,
   Coins,
   History,
   House,
@@ -22,17 +25,25 @@ export interface NavItem {
 
 export const NAV_SECTIONS: Array<{ title: string; items: NavItem[] }> = [
   {
-    title: 'General',
+    title: 'Mostrador',
+    items: [
+      { to: '/vender', label: 'Vender', icon: ShoppingBag },
+      { to: '/caja', label: 'Caja', icon: Wallet },
+      { to: '/calculadora', label: 'Calculadora', icon: Calculator },
+    ],
+  },
+  {
+    title: 'Gestión',
     items: [
       { to: '/inicio', label: 'Inicio', icon: House },
-      { to: '/calculadora', label: 'Calculadora', icon: Calculator },
-      { to: '/productos', label: 'Productos', icon: Package },
-      { to: '/historial', label: 'Historial', icon: History },
+      { to: '/productos', label: 'Productos y stock', icon: Package },
+      { to: '/historial', label: 'Historial de cálculos', icon: History },
     ],
   },
   {
     title: 'Administración',
     items: [
+      { to: '/admin/estadisticas', label: 'Estadísticas', icon: BarChart3 },
       { to: '/admin/proveedores', label: 'Proveedores', icon: Users },
       { to: '/admin/tipos', label: 'Tipos de productos', icon: Shapes },
       { to: '/admin/ganancias', label: 'Ganancias', icon: Coins },
