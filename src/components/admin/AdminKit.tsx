@@ -64,7 +64,7 @@ export function PricingOrder({ current }: { current: OptionGroup }) {
               )}
             >
               <span className="block text-[12.5px] font-semibold">
-                <span className="tnum mr-1 opacity-70">{i + 1}.</span>
+                <span className="tnum mr-1">{i + 1}.</span>
                 {step.label}
               </span>
               <span className="block text-[11.5px] leading-tight">{step.base}</span>

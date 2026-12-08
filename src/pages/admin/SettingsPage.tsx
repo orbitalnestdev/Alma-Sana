@@ -177,7 +177,7 @@ export function SettingsPage() {
                 />
               }
             />
-            <div className={cn('flex flex-col gap-4 px-5 py-4', !values.roundingEnabled && 'opacity-60')}>
+            <fieldset disabled={!values.roundingEnabled} className={cn('flex min-w-0 flex-col gap-4 px-5 py-4', !values.roundingEnabled && 'opacity-60')}>
               <div className="flex flex-col gap-1.5">
                 <span className="text-[13px] font-medium">Redondear a múltiplos de</span>
                 <div className="flex flex-wrap items-center gap-2">
@@ -256,7 +256,7 @@ export function SettingsPage() {
                   <p className="text-[13px] text-muted">Ingresá un múltiplo para ver el ejemplo.</p>
                 )}
               </div>
-            </div>
+            </fieldset>
           </Card>
         </form>
 

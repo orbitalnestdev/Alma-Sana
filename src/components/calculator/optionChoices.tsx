@@ -12,7 +12,7 @@ export function optionChoices(options: CommercialOption[]): Choice<string>[] {
       label: (
         <>
           <span className="font-semibold">{pct}</span>
-          {showName && <span className="font-normal opacity-75">{o.name}</span>}
+          {showName && <span className="font-normal">{o.name}</span>}
         </>
       ),
     }

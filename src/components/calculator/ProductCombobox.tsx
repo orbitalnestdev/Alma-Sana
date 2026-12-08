@@ -95,11 +95,11 @@ export function ProductCombobox({ id, value, onChange, onSelect, invalid }: Prop
         <ul
           id={listId}
           role="listbox"
-          aria-label="Productos del catálogo"
+          aria-label={value.trim() ? 'Productos del catálogo' : 'Productos recientes'}
           className="absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-lg border border-line bg-surface p-1 shadow-pop"
           onMouseDown={() => window.clearTimeout(blurTimer.current)}
         >
-          {!value.trim() && <li className="px-2.5 pt-1.5 pb-1 text-[11.5px] font-medium tracking-wide text-muted uppercase">Recientes</li>}
+          {!value.trim() && <li role="presentation" aria-hidden className="px-2.5 pt-1.5 pb-1 text-[11.5px] font-medium tracking-wide text-muted uppercase">Recientes</li>}
           {matches.map((p, i) => (
             <li
               key={p.id}
