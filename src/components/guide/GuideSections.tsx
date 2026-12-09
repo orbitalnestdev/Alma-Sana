@@ -886,6 +886,10 @@ export function ManagementSections() {
         <Note>
           si cambiás las condiciones de un producto guardado, la calculadora te ofrece <Ui>Actualizar producto</Ui>. Con un nombre nuevo te ofrece <Ui>Agregar a productos</Ui>.
         </Note>
+        <Sub>Calculadora en el celular</Sub>
+        <P> el botón <Ui>Link para el celular</Ui> (o <Ui>Configuración general</Ui>, en administración) comparte un link que abre solo la
+          calculadora, sin menú. Pide el PIN de mostrador y no guarda nada: sirve para consultar precios. En el celular se puede dejar como ícono con <Ui>Agregar a pantalla de inicio</Ui>.
+        </P>
       </GuideSection>
     </>
   )

@@ -5,6 +5,7 @@ import { Controller, useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 import { BackupCard } from '@/components/admin/BackupCard'
 import { PinSettingsCard } from '@/components/admin/PinSettingsCard'
+import { QuickLinkCard } from '@/components/admin/QuickLinkCard'
 import { ChoiceGroup } from '@/components/ui/choice'
 import { Button, Card, CardHeader, cn, Field, Input, PageHeader, Select, Switch } from '@/components/ui/primitives'
 import { roundCommercial } from '@/domain/pricing/engine'
@@ -287,6 +288,8 @@ export function SettingsPage() {
         </form>
 
         <PinSettingsCard />
+
+        <QuickLinkCard />
 
         <BackupCard />
       </div>

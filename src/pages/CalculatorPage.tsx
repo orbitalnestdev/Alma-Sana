@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Copy, Info, Link2Off, PackageCheck, PackagePlus, RotateCcw } from 'lucide-react'
+import { Copy, Info, Link2Off, PackageCheck, PackagePlus, RotateCcw, Smartphone } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
@@ -8,6 +8,8 @@ import { calculationPrintHtml } from '@/components/calculator/printCalculation'
 import { optionChoices } from '@/components/calculator/optionChoices'
 import { ProductCombobox } from '@/components/calculator/ProductCombobox'
 import { ResultPanel } from '@/components/calculator/ResultPanel'
+import { shareQuickLink } from '@/components/calculator/quickLink'
+import { LOCAL_DATA } from '@/components/pos/ServerOnly'
 import { ChoiceGroup } from '@/components/ui/choice'
 import { Button, Card, cn, Field, InfoTip, Input } from '@/components/ui/primitives'
 import { evaluateCalculator, toMoneyInput, type Evaluation } from '@/domain/pricing/calculator'
@@ -38,7 +40,8 @@ function blankValues(data: AppData, typeId: string): CalculatorForm {
   }
 }
 
-export function CalculatorPage() {
+/** `quick`: el link rápido del celular (/calcular). Solo calcula: no guarda cálculos ni productos. */
+export function CalculatorPage({ quick = false }: { quick?: boolean }) {
   const data = useAppData()
   const services = useServices()
   const format = useFormat()
@@ -324,13 +327,22 @@ export function CalculatorPage() {
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-[22px] font-semibold tracking-tight">Calculadora</h1>
-          <p className="mt-0.5 text-[13.5px] text-muted">Buscá un producto o cargá el costo. El precio se calcula solo.</p>
+          <p className="mt-0.5 text-[13.5px] text-muted">
+            Buscá un producto o cargá el costo. El precio se calcula solo{quick ? ' y no se guarda nada' : ''}.
+          </p>
         </div>
-        {(values.cost || values.productName) && (
-          <Button variant="ghost" size="sm" onClick={onNew}>
-            <RotateCcw /> Empezar de nuevo
-          </Button>
-        )}
+        <div className="flex flex-wrap gap-1">
+          {(values.cost || values.productName) && (
+            <Button variant="ghost" size="sm" onClick={onNew}>
+              <RotateCcw /> Empezar de nuevo
+            </Button>
+          )}
+          {!quick && !LOCAL_DATA && (
+            <Button variant="ghost" size="sm" onClick={() => void shareQuickLink()}>
+              <Smartphone /> Link para el celular
+            </Button>
+          )}
+        </div>
       </div>
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-6">
@@ -338,7 +350,7 @@ export function CalculatorPage() {
           <Card className="p-4 sm:p-5">
             {activeTypes.length === 0 ? (
               <Notice>
-                No hay tipos de producto activos. <Link to="/admin/tipos" className="font-medium underline">Crear uno en Administración</Link>.
+                No hay tipos de producto activos. <ConfigLink quick={quick} to="/admin/tipos">Crear uno en Administración</ConfigLink>.
               </Notice>
             ) : (
               activeTypes.length > 1 && (
@@ -456,7 +468,7 @@ export function CalculatorPage() {
                 />
                 {values.ivaCondition === 'add' && (resolved?.taxes.length ?? 0) === 0 && (
                   <Notice className="mt-2">
-                    No hay alícuotas habilitadas para {type.name}. <Link to="/admin/impuestos" className="font-medium underline">Configurar</Link>.
+                    No hay alícuotas habilitadas para {type.name}. <ConfigLink quick={quick} to="/admin/impuestos">Configurar</ConfigLink>.
                   </Notice>
                 )}
               </ConditionRow>
@@ -474,7 +486,7 @@ export function CalculatorPage() {
               <ConditionRow label="Ganancia" tooltip="Recargo sobre todo lo que te cuesta el producto (costo, IVA y flete). Un 50% sobre $1.000 da $1.500.">
                 {(resolved?.profits.length ?? 0) === 0 ? (
                   <Notice>
-                    No hay ganancias configuradas para {type.name}. <Link to="/admin/ganancias" className="font-medium underline">Configurar</Link>.
+                    No hay ganancias configuradas para {type.name}. <ConfigLink quick={quick} to="/admin/ganancias">Configurar</ConfigLink>.
                   </Notice>
                 ) : (
                   <ChoiceGroup label="Ganancia" variant="pill" value={values.profitOptionId} onChange={(id) => set('profitOptionId', id)} choices={optionChoices(resolved?.profits ?? [])} />
@@ -483,7 +495,7 @@ export function CalculatorPage() {
             </Card>
           )}
 
-          {evaluation.status === 'ok' && (linkedChanged || (!linkedProduct && values.productName.trim())) && (
+          {!quick && evaluation.status === 'ok' && (linkedChanged || (!linkedProduct && values.productName.trim())) && (
             <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-brand/40 bg-surface px-4 py-3">
               <p className="min-w-0 flex-1 text-[13px] text-muted">
                 {linkedProduct ? (
@@ -511,6 +523,7 @@ export function CalculatorPage() {
             onPrint={onPrint}
             onNew={onNew}
             saving={saving}
+            canSave={!quick}
           />
         </div>
       </div>
@@ -550,6 +563,16 @@ function ConditionRow({ label, tooltip, hint, children }: { label: string; toolt
         {hint && <p className="mt-1.5 text-[12.5px] text-muted">{hint}</p>}
       </div>
     </section>
+  )
+}
+
+/** En el link rápido no se sale a Administración: se avisa a quién pedírselo. */
+function ConfigLink({ quick, to, children }: { quick: boolean; to: string; children: ReactNode }) {
+  if (quick) return <>Pedile a la administración que lo configure</>
+  return (
+    <Link to={to} className="font-medium underline">
+      {children}
+    </Link>
   )
 }
 

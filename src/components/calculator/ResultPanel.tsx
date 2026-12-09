@@ -19,23 +19,29 @@ interface Props {
   onPrint: () => void
   onNew: () => void
   saving: boolean
+  /** false en el link rápido: solo copiar el precio y empezar otro cálculo. */
+  canSave?: boolean
 }
 
 export function ResultPanel(props: Props) {
-  const { evaluation } = props
+  const { evaluation, canSave = true } = props
   return (
     <div className="flex flex-col gap-4">
       {evaluation.status === 'ok' ? <PriceCard {...props} evaluation={evaluation} /> : <IncompleteCard missing={evaluation.missing} />}
-      <div className="no-print grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2">
-        <Button variant="primary" onClick={props.onSave} disabled={evaluation.status !== 'ok' || props.saving}>
-          <Save /> Guardar cálculo
-        </Button>
-        <Button onClick={props.onCopy} disabled={evaluation.status !== 'ok'}>
+      <div className={cn('no-print grid grid-cols-2 gap-2', canSave && 'sm:grid-cols-4 lg:grid-cols-2')}>
+        {canSave && (
+          <Button variant="primary" onClick={props.onSave} disabled={evaluation.status !== 'ok' || props.saving}>
+            <Save /> Guardar cálculo
+          </Button>
+        )}
+        <Button variant={canSave ? 'secondary' : 'primary'} onClick={props.onCopy} disabled={evaluation.status !== 'ok'}>
           <Copy /> Copiar precio
         </Button>
-        <Button onClick={props.onPrint} disabled={evaluation.status !== 'ok'}>
-          <Printer /> Imprimir
-        </Button>
+        {canSave && (
+          <Button onClick={props.onPrint} disabled={evaluation.status !== 'ok'}>
+            <Printer /> Imprimir
+          </Button>
+        )}
         <Button onClick={props.onNew}>
           <RotateCcw /> Nuevo cálculo
         </Button>

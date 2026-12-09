@@ -10,6 +10,7 @@ import { Button } from './components/ui/primitives'
 import { AppProvider } from './hooks/useApp'
 import { LOCAL_DATA, ServerOnly } from './components/pos/ServerOnly'
 import { CalculatorPage } from './pages/CalculatorPage'
+import { QuickCalculatorPage } from './pages/QuickCalculatorPage'
 import { createBrowserServices, createServerServices, type Services } from './services'
 
 const HomePage = lazy(() => import('./pages/HomePage').then((m) => ({ default: m.HomePage })))
@@ -80,6 +81,8 @@ export function App() {
             <BrowserRouter>
               <Suspense fallback={null}>
                 <Routes>
+                  {/* Link rápido del celular: solo la calculadora, sin menú. */}
+                  <Route path="calcular" element={<QuickCalculatorPage />} />
                   <Route element={<AppLayout />}>
                     <Route index element={<Navigate to={LOCAL_DATA ? '/calculadora' : '/vender'} replace />} />
                     <Route path="vender" element={<ServerOnly><SellPage /></ServerOnly>} />

@@ -1,0 +1,26 @@
+{
+  "id": "/calcular",
+  "name": "Calculadora · Alma Sana",
+  "short_name": "Calculadora",
+  "description": "Calculá el precio de venta de un producto desde el celular.",
+  "lang": "es-AR",
+  "start_url": "/calcular",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#7978C2",
+  "theme_color": "#7978C2",
+  "icons": [
+    {
+      "src": "/accesos/calculadora-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/accesos/calculadora-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

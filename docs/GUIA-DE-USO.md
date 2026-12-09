@@ -454,6 +454,12 @@ Para saber a cuánto vender algo a partir de su costo, sin guardarlo como produc
 
 > **Tip:** si cambiás las condiciones de un producto guardado, la calculadora te ofrece **Actualizar producto**. Con un nombre nuevo te ofrece **Agregar a productos**.
 
+### Calculadora en el celular (link rápido)
+
+El botón **Link para el celular** de la calculadora (o la tarjeta **Calculadora en el celular** de **Configuración general**) comparte un link que abre solo la calculadora, sin menú. Pide el PIN de mostrador y no guarda nada: ni cálculos ni productos. Sirve para consultar precios desde el teléfono.
+
+Para dejarla como ícono: abrí el link en el celular, poné el PIN y tocá **Compartir → Agregar a pantalla de inicio** (iPhone) o **⋮ → Agregar a la pantalla principal** (Android).
+
 ## 12. Estadísticas
 
 Solo administración. Cuánto se vendió y cuánto se ganó, en hora de Argentina. Las ventas anuladas no cuentan.
