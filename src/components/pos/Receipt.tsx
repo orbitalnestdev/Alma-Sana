@@ -6,7 +6,8 @@ import { useAppData, useFormat } from '@/hooks/useApp'
 import { EMPTY_RECEIPT_INFO } from '@/types'
 import { PAYMENT_METHOD_LABELS, type Sale, type SaleItem } from '@/types/pos'
 import { cn } from '../ui/primitives'
-import { sheetClasses } from '../ui/dialog'
+import { SheetHandle, sheetClasses } from '../ui/dialog'
+import { useSwipeToClose } from '../ui/useSwipeToClose'
 
 const dateFormat = new Intl.DateTimeFormat('es-AR', {
   timeZone: 'America/Argentina/Buenos_Aires',
@@ -149,12 +150,14 @@ interface ReceiptDialogProps {
  */
 export function ReceiptDialog({ sale, open, onOpenChange, primaryLabel = 'Nueva venta', justSold = false }: ReceiptDialogProps) {
   const format = useFormat()
+  const swipeRef = useSwipeToClose(() => onOpenChange(false))
   return (
     <>
       <DialogPrimitive.Root open={open && sale !== null} onOpenChange={onOpenChange}>
         <DialogPrimitive.Portal>
           <DialogPrimitive.Overlay className="anim-overlay fixed inset-0 z-40 bg-slate-900/45 backdrop-blur-[1px]" />
           <DialogPrimitive.Content
+            ref={swipeRef}
             onOpenAutoFocus={(e) => {
               // El foco va a "Nueva venta": con Enter se arranca la siguiente.
               e.preventDefault()
@@ -167,6 +170,7 @@ export function ReceiptDialog({ sale, open, onOpenChange, primaryLabel = 'Nueva 
           >
             {sale && (
               <>
+                <SheetHandle />
                 <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
                   <div className="flex min-w-0 items-center gap-3">
                     {justSold && (

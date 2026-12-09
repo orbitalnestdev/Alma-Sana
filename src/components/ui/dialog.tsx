@@ -2,6 +2,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { AlertTriangle, X } from 'lucide-react'
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react'
 import { Button, cn } from './primitives'
+import { useSwipeToClose } from './useSwipeToClose'
 
 interface DialogProps {
   open: boolean
@@ -25,12 +26,19 @@ export const sheetClasses =
   'max-sm:max-h-[calc(100dvh-max(env(safe-area-inset-top),12px)-12px)] max-sm:rounded-t-2xl max-sm:rounded-b-none max-sm:border-x-0 max-sm:border-b-0 ' +
   'max-sm:pb-[env(safe-area-inset-bottom)]'
 
+/** Manija de la hoja inferior: avisa que se puede deslizar hacia abajo para cerrar. Solo en el celular. */
+export function SheetHandle() {
+  return <div aria-hidden className="pointer-events-none absolute top-1.5 left-1/2 h-1 w-10 -translate-x-1/2 rounded-full bg-slate-300 sm:hidden" />
+}
+
 export function Dialog({ open, onOpenChange, title, description, children, footer, size = 'md' }: DialogProps) {
+  const swipeRef = useSwipeToClose(() => onOpenChange(false))
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="anim-overlay fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-[1px]" />
         <DialogPrimitive.Content
+          ref={swipeRef}
           className={cn(
             'anim-dialog fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 flex-col',
             'rounded-xl border border-line bg-surface shadow-pop focus:outline-none',
@@ -38,6 +46,7 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
             sheetClasses,
           )}
         >
+          <SheetHandle />
           <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
             <div>
               <DialogPrimitive.Title className="text-[15px] font-semibold tracking-tight">{title}</DialogPrimitive.Title>
@@ -95,6 +104,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   }
 
   const tone = state?.tone ?? 'danger'
+  const swipeRef = useSwipeToClose(() => close(false))
   return (
     <ConfirmContext.Provider value={confirm}>
       {children}
@@ -102,6 +112,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
         <DialogPrimitive.Portal>
           <DialogPrimitive.Overlay className="anim-overlay fixed inset-0 z-40 bg-slate-900/40" />
           <DialogPrimitive.Content
+            ref={swipeRef}
             role="alertdialog"
             className={cn(
               'anim-dialog fixed top-1/2 left-1/2 z-50 w-[calc(100vw-32px)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-xl border border-line bg-surface p-5 shadow-pop focus:outline-none',
@@ -109,6 +120,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
               'max-sm:pb-[calc(1.25rem+env(safe-area-inset-bottom))]',
             )}
           >
+            <SheetHandle />
             <div className="flex gap-3">
               <div
                 className={cn(

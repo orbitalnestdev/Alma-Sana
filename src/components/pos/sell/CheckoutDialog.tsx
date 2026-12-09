@@ -5,7 +5,8 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'rea
 import { Dec, parseMoneyInput } from '@/domain/pricing/money'
 import { useFormat } from '@/hooks/useApp'
 import { PAYMENT_METHOD_LABELS, type PaymentInput, type PaymentMethod } from '@/types/pos'
-import { sheetClasses } from '../../ui/dialog'
+import { SheetHandle, sheetClasses } from '../../ui/dialog'
+import { useSwipeToClose } from '../../ui/useSwipeToClose'
 import { Button, cn, Kbd } from '../../ui/primitives'
 import { apiAmount } from './cart'
 
@@ -34,6 +35,9 @@ interface Props {
 
 /** Cobro: efectivo con vuelto en un toque, transferencia, tarjeta o pago dividido. */
 export function CheckoutDialog({ open, onOpenChange, ...rest }: Props) {
+  const swipeRef = useSwipeToClose(() => {
+    if (!rest.busy) onOpenChange(false)
+  })
   // El contenido se desmonta al cerrar: cada apertura arranca limpia (Efectivo, monto justo).
   return (
     <DialogPrimitive.Root
@@ -45,6 +49,7 @@ export function CheckoutDialog({ open, onOpenChange, ...rest }: Props) {
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="anim-overlay fixed inset-0 z-40 bg-slate-900/45 backdrop-blur-[1px]" />
         <DialogPrimitive.Content
+          ref={swipeRef}
           onOpenAutoFocus={(e) => {
             // En el celular no se abre el teclado de golpe: el caso común (efectivo justo) es un toque.
             if (!window.matchMedia('(min-width: 1024px)').matches) e.preventDefault()
@@ -55,6 +60,7 @@ export function CheckoutDialog({ open, onOpenChange, ...rest }: Props) {
             sheetClasses,
           )}
         >
+          <SheetHandle />
           <CheckoutBody {...rest} onCancel={() => onOpenChange(false)} />
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
