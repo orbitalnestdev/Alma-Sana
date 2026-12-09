@@ -449,7 +449,7 @@ Para saber a cuánto vender algo a partir de su costo, sin guardarlo como produc
 
 1. Elegí **Sueltos** o **Paquetes**.
 2. Buscá un producto guardado o escribí un nombre nuevo, y cargá el costo.
-3. Elegí el descuento, el IVA, el flete y la ganancia. El precio aparece solo, por kilo (o unidad) y por cada presentación. Abajo podés escribir otra cantidad en gramos.
+3. Elegí el descuento, el IVA, el flete y la ganancia. El precio aparece solo, por kilo (o unidad) y por cada presentación. Si el porcentaje que necesitás no está en la lista, tocá **Otro %** y escribilo. Abajo podés escribir otra cantidad en gramos.
 4. Usá **Guardar cálculo** (queda en el historial), **Copiar precio**, **Imprimir** o **Nuevo cálculo**. **Cómo se calculó** muestra la cuenta paso a paso.
 
 > **Tip:** si cambiás las condiciones de un producto guardado, la calculadora te ofrece **Actualizar producto**. Con un nombre nuevo te ofrece **Agregar a productos**.

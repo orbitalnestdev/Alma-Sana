@@ -1,5 +1,5 @@
 import { Dec, formatPercent, parsePercentInput } from '@/domain/pricing/money'
-import { GROUP_LABELS } from '@/domain/pricing/options'
+import { GROUP_LABELS, PERCENT_LIMITS } from '@/domain/pricing/options'
 import { optionIdsOf } from '@/domain/products/pricing'
 import type { Repositories } from '@/repositories/types'
 import type { CommercialOption, ID, OptionGroup, Presentation, PresentationUnit, ProductType, ProductTypeIcon, SaleMode } from '@/types'
@@ -37,12 +37,7 @@ export interface PresentationInput {
 }
 
 /** Máximo permitido por grupo: la ganancia es un recargo y puede superar el 100%. */
-export const PERCENT_LIMITS: Record<OptionGroup, number> = {
-  discount: 100,
-  tax: 100,
-  freight: 100,
-  profit: 1000,
-}
+export { PERCENT_LIMITS }
 
 export function createCatalogService(repos: Repositories, store: AppStore) {
   const sameName = (a: string, b: string) => a.trim().toLocaleLowerCase('es') === b.trim().toLocaleLowerCase('es')

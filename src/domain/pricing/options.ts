@@ -1,5 +1,5 @@
 import type { CommercialOption, ID, IvaCondition, OptionGroup, Presentation } from '@/types'
-import { Dec } from './money'
+import { Dec, formatPercent, parsePercentInput } from './money'
 
 export const GROUP_LABELS: Record<OptionGroup, { singular: string; plural: string }> = {
   profit: { singular: 'ganancia', plural: 'Ganancias' },
@@ -12,6 +12,37 @@ export const IVA_CONDITION_LABELS: Record<IvaCondition, string> = {
   included: 'IVA incluido en el costo',
   add: 'IVA agregado',
   exempt: 'No lleva IVA',
+}
+
+// ───────────── Porcentaje escrito a mano en la calculadora ─────────────
+
+const CUSTOM_PREFIX = 'custom:'
+/** Tope de cada porcentaje, en Administración y al escribirlo en la calculadora. */
+export const PERCENT_LIMITS: Record<OptionGroup, number> = {
+  discount: 100,
+  tax: 100,
+  freight: 100,
+  profit: 1000,
+}
+
+/** Id de una opción que no está en la lista: lleva adentro el texto que se escribió ("custom:12,5"). */
+export const customOptionId = (text: string) => `${CUSTOM_PREFIX}${text}`
+export const isCustomOption = (id: string) => id.startsWith(CUSTOM_PREFIX)
+export const customOptionText = (id: string) => (isCustomOption(id) ? id.slice(CUSTOM_PREFIX.length) : '')
+
+/** Interpreta el porcentaje escrito a mano: sirve para ese cálculo y no se guarda como opción. */
+export function parseCustomOption(id: string, group: OptionGroup, typeId: ID): { ok: true; option: CommercialOption } | { ok: false; error: string } {
+  const label = GROUP_LABELS[group].singular
+  const text = customOptionText(id)
+  if (text.trim() === '') return { ok: false, error: `Escribí el porcentaje de ${group === 'tax' ? 'IVA' : label}.` }
+  const r = parsePercentInput(text)
+  if (!r.ok) return { ok: false, error: r.error }
+  if (new Dec(r.value).greaterThan(PERCENT_LIMITS[group])) return { ok: false, error: `El porcentaje de ${group === 'tax' ? 'IVA' : label} no puede superar el ${PERCENT_LIMITS[group]}%.` }
+  const names: Record<OptionGroup, string> = { profit: 'Ganancia', discount: 'Descuento', tax: 'IVA', freight: 'Flete' }
+  return {
+    ok: true,
+    option: { id, group, name: `${names[group]} ${formatPercent(r.value)}`, percent: r.value, productTypeIds: [typeId], defaultFor: [], active: true, createdAt: '', updatedAt: '' },
+  }
 }
 
 /** Opciones utilizables: activas y asociadas al tipo de producto. */
@@ -104,7 +135,7 @@ export function reconcileSelection(
   const resolved = resolveOptions(options, [], typeId)
   const fallback = defaultSelection(options, typeId)
   const patch: Partial<CommercialSelection> = {}
-  const has = (list: CommercialOption[], id: string) => list.some((o) => o.id === id)
+  const has = (list: CommercialOption[], id: string) => isCustomOption(id) || list.some((o) => o.id === id)
 
   if (current.discountOptionId && !has(resolved.discounts, current.discountOptionId)) {
     patch.discountOptionId = fallback.hasDiscount === 'yes' ? fallback.discountOptionId : (singleId(resolved.discounts) ?? '')

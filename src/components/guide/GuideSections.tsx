@@ -878,7 +878,7 @@ export function ManagementSections() {
             Elegí <Ui>Sueltos</Ui> o <Ui>Paquetes</Ui>.
           </li>
           <li>Buscá un producto guardado o escribí un nombre nuevo, y cargá el costo.</li>
-          <li>Elegí el descuento, el IVA, el flete y la ganancia. El precio aparece solo, por kilo (o unidad) y por cada presentación. Abajo podés escribir otra cantidad en gramos.</li>
+          <li>Elegí el descuento, el IVA, el flete y la ganancia. El precio aparece solo, por kilo (o unidad) y por cada presentación. Si el porcentaje que necesitás no está en la lista, tocá <Ui>Otro %</Ui> y escribilo. Abajo podés escribir otra cantidad en gramos.</li>
           <li>
             Usá <Ui>Guardar cálculo</Ui> (queda en el historial), <Ui>Copiar precio</Ui>, <Ui>Imprimir</Ui> o <Ui>Nuevo cálculo</Ui>. <Ui>Cómo se calculó</Ui> muestra la cuenta paso a paso.
           </li>

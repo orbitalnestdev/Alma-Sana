@@ -1,7 +1,7 @@
-import type { AppData, CommercialOption, IvaCondition, Presentation, ProductType } from '@/types'
+import type { AppData, CommercialOption, IvaCondition, OptionGroup, Presentation, ProductType } from '@/types'
 import { effectiveIvaPercent, tryCalculatePrice, type PricingBreakdown } from './engine'
 import { Dec, parseMoneyInput } from './money'
-import { resolveOptions, type CommercialSelection, type ResolvedOptions } from './options'
+import { isCustomOption, parseCustomOption, resolveOptions, type CommercialSelection, type ResolvedOptions } from './options'
 
 export interface CalculatorValues extends CommercialSelection {
   productTypeId: string
@@ -40,7 +40,18 @@ export function evaluateCalculator(values: CalculatorValues, data: Pick<AppData,
 
   const resolved = resolveOptions(data.options, data.presentations, type.id)
   const missing: string[] = []
-  const pick = (list: CommercialOption[], id: string) => list.find((o) => o.id === id) ?? null
+  /** La opción elegida de la lista o el porcentaje escrito a mano. Si falta, anota qué falta. */
+  const pick = (group: OptionGroup, list: CommercialOption[], id: string, none: string, choose: string): CommercialOption | null => {
+    if (isCustomOption(id)) {
+      const r = parseCustomOption(id, group, type.id)
+      if (r.ok) return r.option
+      missing.push(r.error)
+      return null
+    }
+    const found = list.find((o) => o.id === id) ?? null
+    if (!found) missing.push(list.length === 0 ? none : choose)
+    return found
+  }
 
   const cost = parseMoneyInput(values.cost)
   if (values.cost.trim() === '') missing.push(type.mode === 'weight' ? 'Ingresá el precio de costo por kilogramo.' : 'Ingresá el precio de costo por unidad.')
@@ -48,28 +59,20 @@ export function evaluateCalculator(values: CalculatorValues, data: Pick<AppData,
 
   let discount: CommercialOption | null = null
   if (values.hasDiscount === 'yes') {
-    discount = pick(resolved.discounts, values.discountOptionId)
-    if (resolved.discounts.length === 0) missing.push(`No hay descuentos habilitados para ${type.name}.`)
-    else if (!discount) missing.push('Elegí el descuento.')
+    discount = pick('discount', resolved.discounts, values.discountOptionId, `No hay descuentos habilitados para ${type.name}.`, 'Elegí el descuento.')
   }
 
   let tax: CommercialOption | null = null
   if (values.ivaCondition === 'add') {
-    tax = pick(resolved.taxes, values.taxOptionId)
-    if (resolved.taxes.length === 0) missing.push(`No hay alícuotas de IVA habilitadas para ${type.name}.`)
-    else if (!tax) missing.push('Elegí la alícuota de IVA.')
+    tax = pick('tax', resolved.taxes, values.taxOptionId, `No hay alícuotas de IVA habilitadas para ${type.name}.`, 'Elegí la alícuota de IVA.')
   }
 
   let freight: CommercialOption | null = null
   if (values.hasFreight === 'yes') {
-    freight = pick(resolved.freights, values.freightOptionId)
-    if (resolved.freights.length === 0) missing.push(`No hay fletes habilitados para ${type.name}.`)
-    else if (!freight) missing.push('Elegí el flete.')
+    freight = pick('freight', resolved.freights, values.freightOptionId, `No hay fletes habilitados para ${type.name}.`, 'Elegí el flete.')
   }
 
-  const profit = pick(resolved.profits, values.profitOptionId)
-  if (resolved.profits.length === 0) missing.push(`No hay ganancias configuradas para ${type.name}.`)
-  else if (!profit) missing.push('Elegí la ganancia.')
+  const profit = pick('profit', resolved.profits, values.profitOptionId, `No hay ganancias configuradas para ${type.name}.`, 'Elegí la ganancia.')
 
   if (missing.length > 0 || !cost.ok || !profit) return { status: 'incomplete', type, resolved, missing }
 

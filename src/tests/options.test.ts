@@ -1,7 +1,8 @@
 import { evaluateCalculator, toMoneyInput } from '@/domain/pricing/calculator'
 import { parseMoneyInput } from '@/domain/pricing/money'
 import { describe, expect, it } from 'vitest'
-import { availableOptions, defaultSelection, reconcileSelection, resolveOptions } from '@/domain/pricing/options'
+import { availableOptions, customOptionId, defaultSelection, reconcileSelection, resolveOptions } from '@/domain/pricing/options'
+import { buildCalculationRecord } from '@/domain/pricing/record'
 import { createSeedData, SEED_IDS } from '@/domain/settings/seed'
 
 let n = 0
@@ -109,5 +110,51 @@ describe('Evaluación de la calculadora', () => {
     for (const v of ['22357', '2198.69', '0.5', '1234567.891']) {
       expect(parseMoneyInput(toMoneyInput(v))).toEqual({ ok: true, value: v })
     }
+  })
+})
+
+describe('Porcentajes escritos a mano', () => {
+  const evaluate = (patch: Partial<ReturnType<typeof defaultSelection>>) => {
+    const data = seed()
+    const values = { productTypeId: SEED_IDS.sueltos, productId: '', productName: '', cost: '1000', ...defaultSelection(data.options, SEED_IDS.sueltos), ...patch }
+    return { data, evaluation: evaluateCalculator(values, data) }
+  }
+
+  it('calcula con descuento, IVA, flete y ganancia fuera de la lista', () => {
+    const { evaluation } = evaluate({
+      hasDiscount: 'yes',
+      discountOptionId: customOptionId('12,5'),
+      taxOptionId: customOptionId('5'),
+      hasFreight: 'yes',
+      freightOptionId: customOptionId('8'),
+      profitOptionId: customOptionId('33'),
+    })
+    if (evaluation.status !== 'ok') throw new Error('debería calcular')
+    // 1000 × 0,875 × 1,05 × 1,08 × 1,33
+    expect(evaluation.breakdown.finalPrice.toFixed()).toBe('1319.6925')
+  })
+
+  it('sin escribir, con letras o pasado del tope no muestra precio', () => {
+    const missing = (id: string) => {
+      const { evaluation } = evaluate({ hasDiscount: 'yes', discountOptionId: customOptionId(id) })
+      return evaluation.status === 'incomplete' ? evaluation.missing : null
+    }
+    expect(missing('')).toEqual(['Escribí el porcentaje de descuento.'])
+    expect(missing('abc')).toHaveLength(1)
+    expect(missing('101')).toEqual(['El porcentaje de descuento no puede superar el 100%.'])
+  })
+
+  it('reconcileSelection no lo pisa', () => {
+    const data = seed()
+    const current = { ...defaultSelection(data.options, SEED_IDS.sueltos), profitOptionId: customOptionId('33') }
+    expect(reconcileSelection(current, data.options, SEED_IDS.sueltos)).toEqual({})
+  })
+
+  it('en el historial queda el porcentaje y el nombre, sin id de opción', () => {
+    const { data, evaluation } = evaluate({ profitOptionId: customOptionId('33,5') })
+    if (evaluation.status !== 'ok') throw new Error('debería calcular')
+    const r = buildCalculationRecord({ ...evaluation, productType: evaluation.type, productId: null, productName: '', quantity: null, settings: data.settings })
+    expect([r.profitName, r.profitPercent, r.optionIds.profit]).toEqual(['Ganancia 33,5%', '33.5', null])
+    expect(r.optionIds.tax).not.toBeNull()
   })
 })

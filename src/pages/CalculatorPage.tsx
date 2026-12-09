@@ -6,6 +6,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { calculationPrintHtml } from '@/components/calculator/printCalculation'
 import { optionChoices } from '@/components/calculator/optionChoices'
+import { PercentChoice } from '@/components/calculator/PercentChoice'
 import { ProductCombobox } from '@/components/calculator/ProductCombobox'
 import { ResultPanel } from '@/components/calculator/ResultPanel'
 import { shareQuickLink } from '@/components/calculator/quickLink'
@@ -14,12 +15,12 @@ import { ChoiceGroup } from '@/components/ui/choice'
 import { Button, Card, cn, Field, InfoTip, Input } from '@/components/ui/primitives'
 import { evaluateCalculator, toMoneyInput, type Evaluation } from '@/domain/pricing/calculator'
 import { roundCommercial } from '@/domain/pricing/engine'
-import { Dec, formatPercent, parseMoneyInput } from '@/domain/pricing/money'
-import { defaultSelection, reconcileSelection } from '@/domain/pricing/options'
+import { Dec, formatPercent, parseMoneyInput, toInputDecimal } from '@/domain/pricing/money'
+import { availableOptions, customOptionId, defaultSelection, isCustomOption, parseCustomOption, reconcileSelection } from '@/domain/pricing/options'
 import { buildCalculationRecord } from '@/domain/pricing/record'
 import { errorMessage, useAppData, useFormat, useServices } from '@/hooks/useApp'
 import { calculatorSchema, type CalculatorForm } from '@/schemas/forms'
-import type { AppData, CalculationRecord, Product } from '@/types'
+import type { AppData, CalculationRecord, CommercialOption, OptionGroup, Product } from '@/types'
 import { copyText, printHtml } from '@/utils/browser'
 import { TypeIcon } from '@/utils/icons'
 
@@ -148,7 +149,9 @@ export function CalculatorPage({ quick = false }: { quick?: boolean }) {
         return
       }
       const sameOption = (id: string | null, percent: string) => {
-        const o = id ? data.options.find((x) => x.id === id) : undefined
+        // Sin id: el porcentaje se había escrito a mano.
+        if (id === null) return customOptionId(toInputDecimal(percent))
+        const o = data.options.find((x) => x.id === id)
         return o && o.active && o.productTypeIds.includes(t.id) && new Dec(o.percent).equals(percent) ? o.id : ''
       }
       const base = defaultSelection(data.options, t.id)
@@ -276,13 +279,39 @@ export function CalculatorPage({ quick = false }: { quick?: boolean }) {
       set('freightOptionId', v)
     }
   }
-  const ivaValue = values.ivaCondition === 'add' ? (values.taxOptionId ? `add:${values.taxOptionId}` : '') : values.ivaCondition
+  const ivaValue = values.ivaCondition === 'add' ? values.taxOptionId : values.ivaCondition
   const onIva = (v: string) => {
-    if (v.startsWith('add:')) {
+    if (v !== 'included' && v !== 'exempt') {
       set('ivaCondition', 'add')
-      set('taxOptionId', v.slice(4))
-    } else set('ivaCondition', v as 'included' | 'exempt')
+      set('taxOptionId', v)
+    } else set('ivaCondition', v)
   }
+
+  const customError = (id: string, group: OptionGroup) => {
+    if (!isCustomOption(id)) return undefined
+    const r = parseCustomOption(id, group, values.productTypeId)
+    return r.ok ? undefined : r.error
+  }
+
+  // Un producto guarda opciones de la lista, para poder actualizar su precio cuando cambian. Con un
+  // porcentaje escrito a mano solo se puede guardar si coincide con una opción de la lista.
+  const listedId = (option: CommercialOption | null): string | null | undefined => {
+    if (!option || !isCustomOption(option.id)) return option?.id ?? null
+    if (option.group === 'discount' || option.group === 'freight') {
+      if (new Dec(option.percent).isZero()) return null
+    }
+    return availableOptions(data.options, option.group, values.productTypeId).find((o) => new Dec(o.percent).equals(option.percent))?.id
+  }
+  const productOptions =
+    evaluation.status === 'ok'
+      ? {
+          taxOptionId: listedId(evaluation.tax),
+          discountOptionId: listedId(evaluation.discount),
+          freightOptionId: listedId(evaluation.freight),
+          profitOptionId: listedId(evaluation.profit),
+        }
+      : null
+  const hasUnlisted = productOptions !== null && Object.values(productOptions).includes(undefined)
 
   // Guardar el cálculo como producto, o actualizar el producto cargado con el costo nuevo.
   const productDraft = () => ({
@@ -292,10 +321,10 @@ export function CalculatorPage({ quick = false }: { quick?: boolean }) {
     productTypeId: values.productTypeId,
     cost: values.cost,
     ivaCondition: values.ivaCondition,
-    taxOptionId: values.ivaCondition === 'add' ? values.taxOptionId || null : null,
-    discountOptionId: values.hasDiscount === 'yes' ? values.discountOptionId || null : null,
-    freightOptionId: values.hasFreight === 'yes' ? values.freightOptionId || null : null,
-    profitOptionId: values.profitOptionId || null,
+    taxOptionId: productOptions?.taxOptionId ?? null,
+    discountOptionId: productOptions?.discountOptionId ?? null,
+    freightOptionId: productOptions?.freightOptionId ?? null,
+    profitOptionId: productOptions?.profitOptionId ?? null,
     active: linkedProduct?.active ?? true,
   })
   const linkedChanged =
@@ -305,7 +334,7 @@ export function CalculatorPage({ quick = false }: { quick?: boolean }) {
       !new Dec(linkedProduct.finalPrice).equals(evaluation.breakdown.finalPrice) ||
       !new Dec(linkedProduct.cost).equals(costParsed?.ok ? costParsed.value : linkedProduct.cost))
   const onSaveProduct = async () => {
-    if (evaluation.status !== 'ok') return
+    if (evaluation.status !== 'ok' || hasUnlisted) return
     const name = values.productName.trim()
     if (!name) {
       toast.error('Escribí el nombre del producto para guardarlo.')
@@ -441,11 +470,11 @@ export function CalculatorPage({ quick = false }: { quick?: boolean }) {
           {type && (
             <Card className="divide-y divide-line">
               <ConditionRow label="Descuento" tooltip="Se aplica primero, sobre el costo.">
-                <ChoiceGroup
+                <PercentChoice
                   label="Descuento"
-                  variant="pill"
                   value={discountValue}
                   onChange={onDiscount}
+                  error={customError(values.discountOptionId, 'discount')}
                   choices={[{ value: NONE, label: 'Sin descuento' }, ...optionChoices(resolved?.discounts ?? [])]}
                 />
               </ConditionRow>
@@ -455,18 +484,18 @@ export function CalculatorPage({ quick = false }: { quick?: boolean }) {
                 tooltip="¿El costo que cargaste ya trae IVA? Si no lo trae, elegí la alícuota a sumar. Se aplica después del descuento."
                 hint={IVA_HINTS[values.ivaCondition]}
               >
-                <ChoiceGroup
+                <PercentChoice
                   label="IVA del costo"
-                  variant="pill"
                   value={ivaValue}
                   onChange={onIva}
+                  error={customError(values.taxOptionId, 'tax')}
                   choices={[
-                    ...(resolved?.taxes ?? []).map((o) => ({ value: `add:${o.id}`, label: <span className="font-semibold">+ {formatPercent(o.percent)}</span> })),
+                    ...(resolved?.taxes ?? []).map((o) => ({ value: o.id, label: <span className="font-semibold">+ {formatPercent(o.percent)}</span> })),
                     { value: 'included', label: 'Ya incluido' },
                     { value: 'exempt', label: 'No lleva' },
                   ]}
                 />
-                {values.ivaCondition === 'add' && (resolved?.taxes.length ?? 0) === 0 && (
+                {values.ivaCondition === 'add' && !isCustomOption(values.taxOptionId) && (resolved?.taxes.length ?? 0) === 0 && (
                   <Notice className="mt-2">
                     No hay alícuotas habilitadas para {type.name}. <ConfigLink quick={quick} to="/admin/impuestos">Configurar</ConfigLink>.
                   </Notice>
@@ -474,22 +503,27 @@ export function CalculatorPage({ quick = false }: { quick?: boolean }) {
               </ConditionRow>
 
               <ConditionRow label="Flete" tooltip="Costo de traer la mercadería. Se aplica sobre el costo con IVA.">
-                <ChoiceGroup
+                <PercentChoice
                   label="Flete"
-                  variant="pill"
                   value={freightValue}
                   onChange={onFreight}
+                  error={customError(values.freightOptionId, 'freight')}
                   choices={[{ value: NONE, label: 'Sin flete' }, ...optionChoices(resolved?.freights ?? [])]}
                 />
               </ConditionRow>
 
               <ConditionRow label="Ganancia" tooltip="Recargo sobre todo lo que te cuesta el producto (costo, IVA y flete). Un 50% sobre $1.000 da $1.500.">
-                {(resolved?.profits.length ?? 0) === 0 ? (
-                  <Notice>
+                <PercentChoice
+                  label="Ganancia"
+                  value={values.profitOptionId}
+                  onChange={(id) => set('profitOptionId', id)}
+                  error={customError(values.profitOptionId, 'profit')}
+                  choices={optionChoices(resolved?.profits ?? [])}
+                />
+                {(resolved?.profits.length ?? 0) === 0 && !isCustomOption(values.profitOptionId) && (
+                  <Notice className="mt-2">
                     No hay ganancias configuradas para {type.name}. <ConfigLink quick={quick} to="/admin/ganancias">Configurar</ConfigLink>.
                   </Notice>
-                ) : (
-                  <ChoiceGroup label="Ganancia" variant="pill" value={values.profitOptionId} onChange={(id) => set('profitOptionId', id)} choices={optionChoices(resolved?.profits ?? [])} />
                 )}
               </ConditionRow>
             </Card>
@@ -498,15 +532,19 @@ export function CalculatorPage({ quick = false }: { quick?: boolean }) {
           {!quick && evaluation.status === 'ok' && (linkedChanged || (!linkedProduct && values.productName.trim())) && (
             <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-brand/40 bg-surface px-4 py-3">
               <p className="min-w-0 flex-1 text-[13px] text-muted">
-                {linkedProduct ? (
+                {hasUnlisted ? (
+                  <>Usaste un porcentaje escrito a mano. Para guardar el producto, elegí uno de la lista o agregalo en Administración.</>
+                ) : linkedProduct ? (
                   <>Cambiaste las condiciones de <strong className="text-ink">{linkedProduct.name}</strong>. ¿Guardás el costo y el precio nuevo?</>
                 ) : (
                   <>¿Querés guardar <strong className="text-ink">{values.productName.trim()}</strong> en tus productos para la próxima?</>
                 )}
               </p>
-              <Button variant="subtle" size="sm" onClick={onSaveProduct}>
-                <PackagePlus /> {linkedProduct ? 'Actualizar producto' : 'Agregar a productos'}
-              </Button>
+              {!hasUnlisted && (
+                <Button variant="subtle" size="sm" onClick={onSaveProduct}>
+                  <PackagePlus /> {linkedProduct ? 'Actualizar producto' : 'Agregar a productos'}
+                </Button>
+              )}
             </div>
           )}
         </form>

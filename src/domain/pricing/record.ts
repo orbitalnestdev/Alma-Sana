@@ -1,5 +1,6 @@
 import type { CalculationRecord, CommercialOption, IvaCondition, Presentation, ProductType, Settings } from '@/types'
 import { newId, nowIso } from '@/utils/id'
+import { isCustomOption } from './options'
 import { presentationPrice, priceForUnits, roundCommercial, type PricingBreakdown } from './engine'
 
 export interface RecordContext {
@@ -25,6 +26,8 @@ export function buildCalculationRecord(ctx: RecordContext): CalculationRecord {
 
   const ivaName =
     ctx.ivaCondition === 'add' ? (ctx.tax?.name ?? 'IVA') : ctx.ivaCondition === 'included' ? 'IVA incluido en el costo' : 'No lleva IVA'
+  // Un porcentaje escrito a mano no es una opción guardada: quedan su nombre y su valor, sin id.
+  const savedId = (o: CommercialOption | null) => (o && !isCustomOption(o.id) ? o.id : null)
   const isUnit = ctx.productType.mode === 'unit'
   const quantity = isUnit && ctx.quantity && ctx.quantity > 0 ? ctx.quantity : null
 
@@ -47,10 +50,10 @@ export function buildCalculationRecord(ctx: RecordContext): CalculationRecord {
     profitPercent: b.profitPercent.toFixed(),
     profitName: ctx.profit?.name ?? 'Ganancia',
     optionIds: {
-      discount: ctx.discount?.id ?? null,
-      tax: ctx.ivaCondition === 'add' ? (ctx.tax?.id ?? null) : null,
-      freight: ctx.freight?.id ?? null,
-      profit: ctx.profit?.id ?? null,
+      discount: savedId(ctx.discount),
+      tax: ctx.ivaCondition === 'add' ? savedId(ctx.tax) : null,
+      freight: savedId(ctx.freight),
+      profit: savedId(ctx.profit),
     },
     intermediate: {
       discountAmount: b.discountAmount.toFixed(),
